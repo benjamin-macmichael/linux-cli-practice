@@ -70,7 +70,7 @@ input[type=text].incorrect-shake{border-color:var(--incorrect);animation:shake .
 .hint-text{color:var(--warn);font-size:13px;margin-top:10px;display:none;}
 .hint-text.show{display:block;}
 .progress{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:20px;justify-content:center;}
-.pip{width:10px;height:10px;border-radius:50%;background:var(--border);}
+.pip{width:8px;height:8px;border-radius:50%;background:var(--border);}
 .pip.correct{background:var(--correct);}
 .pip.incorrect{background:var(--incorrect);}
 .done-screen{text-align:center;padding:40px 20px;display:none;}
@@ -85,7 +85,6 @@ input[type=text].incorrect-shake{border-color:var(--incorrect);animation:shake .
     <h1>Linux Troubleshooting</h1>
     <p>Read the scenario. Type the command you'd run.</p>
   </header>
-
   <div class="top-bar">
     <div class="distro-toggle">
       <button class="dt-btn ubuntu active" id="btnUbuntu">Ubuntu</button>
@@ -93,18 +92,14 @@ input[type=text].incorrect-shake{border-color:var(--incorrect);animation:shake .
       <button class="dt-btn rhel" id="btnRhel">RHEL / CentOS</button>
     </div>
   </div>
-
   <div class="filter-bar" id="filterBar"></div>
-
   <div class="stats">
     <div class="stat"><div class="stat-val green" id="s-correct">0</div><div class="stat-label">Correct</div></div>
     <div class="stat"><div class="stat-val red" id="s-wrong">0</div><div class="stat-label">Wrong</div></div>
     <div class="stat"><div class="stat-val accent" id="s-remain">0</div><div class="stat-label">Remaining</div></div>
-    <div class="stat"><div class="stat-val rank-val" id="s-rank">Helpdesk</div><div class="stat-label">Rank</div></div>
+    <div class="stat"><div class="stat-val rank-val" id="s-rank">Crew Member</div><div class="stat-label">Rank</div></div>
   </div>
-
   <div class="progress" id="progress"></div>
-
   <div class="card" id="quizCard">
     <div class="card-top">
       <div class="scenario" id="qCategory"></div>
@@ -118,110 +113,212 @@ input[type=text].incorrect-shake{border-color:var(--incorrect);animation:shake .
     <div class="controls">
       <button class="btn primary" id="btnSkip">Skip →</button>
       <button class="btn" id="btnHint">Hint</button>
-      <button class="btn" id="btnReveal">Reveal</button>
+      <button class="btn" id="btnReveal">Hide answer</button>
     </div>
   </div>
-
   <div class="done-screen" id="doneScreen">
     <h2>Deck Complete</h2>
     <p id="doneMsg"></p>
     <button class="btn primary" id="btnRestart" style="margin:0 auto;display:block;">Restart</button>
   </div>
 </div>
-
 <script>
-// Each card: cat, q, ubuntu, rhel, note
-// ubuntu/rhel = the command string for that distro
 const ALL_CARDS = [
-  // SSH
-  {cat:"SSH",q:"A user can't SSH in. You want to view the SSH config file to check which users or groups are allowed.",ubuntu:"cat /etc/ssh/sshd_config",rhel:"cat /etc/ssh/sshd_config",note:"Look for AllowUsers or AllowGroups directives. Same path on both distros."},
-  {cat:"SSH",q:"You've made changes to the SSH config file and need to restart the SSH service for them to take effect.",ubuntu:"sudo systemctl restart ssh",rhel:"sudo systemctl restart sshd",note:"Ubuntu names the service 'ssh', RHEL-based distros name it 'sshd'."},
-  {cat:"SSH",q:"A user is getting 'Permission denied' errors. Check the SSH daemon's authentication log in real time as they attempt to connect.",ubuntu:"sudo tail -f /var/log/auth.log",rhel:"sudo tail -f /var/log/secure",note:"Ubuntu logs auth events to auth.log; RHEL uses /var/log/secure."},
-  {cat:"SSH",q:"You want to check if the SSH service is currently running and see its recent status output.",ubuntu:"sudo systemctl status ssh",rhel:"sudo systemctl status sshd",note:"Look for 'active (running)'. The service name differs between distros."},
-  {cat:"SSH",q:"You need to see the SSH daemon's recent journal log entries to find why a user is being rejected.",ubuntu:"sudo journalctl -u ssh -n 50",rhel:"sudo journalctl -u sshd -n 50",note:"-n 50 shows the last 50 lines. Add --since '1 hour ago' to narrow the window."},
+  // SSH (12)
+  {cat:"SSH",q:"A user can't SSH in. View the SSH config file to check which users or groups are allowed.",ubuntu:"cat /etc/ssh/sshd_config",rhel:"cat /etc/ssh/sshd_config",note:"Look for AllowUsers or AllowGroups directives. Same path on both distros."},
+  {cat:"SSH",q:"You've edited the SSH config and need to restart the SSH service for changes to take effect.",ubuntu:"sudo systemctl restart ssh",rhel:"sudo systemctl restart sshd",note:"Ubuntu names the service 'ssh', RHEL names it 'sshd'."},
+  {cat:"SSH",q:"A user is getting 'Permission denied' errors. Watch the authentication log in real time as they attempt to connect.",ubuntu:"sudo tail -f /var/log/auth.log",rhel:"sudo tail -f /var/log/secure",note:"Ubuntu logs auth events to auth.log; RHEL uses /var/log/secure."},
+  {cat:"SSH",q:"Check if the SSH service is currently running and see its recent status output.",ubuntu:"sudo systemctl status ssh",rhel:"sudo systemctl status sshd",note:"Look for 'active (running)'. The service name differs between distros."},
+  {cat:"SSH",q:"View the SSH daemon's recent journal log entries to find why a user is being rejected.",ubuntu:"sudo journalctl -u ssh -n 50",rhel:"sudo journalctl -u sshd -n 50",note:"-n 50 shows the last 50 lines. Add --since '1 hour ago' to narrow the window."},
+  {cat:"SSH",q:"A user says they keep getting disconnected. Check the SSH config for the ClientAliveInterval setting.",ubuntu:"grep ClientAliveInterval /etc/ssh/sshd_config",rhel:"grep ClientAliveInterval /etc/ssh/sshd_config",note:"ClientAliveInterval controls how long the server waits before dropping an idle connection."},
+  {cat:"SSH",q:"Check whether root login is permitted in the SSH config.",ubuntu:"grep PermitRootLogin /etc/ssh/sshd_config",rhel:"grep PermitRootLogin /etc/ssh/sshd_config",note:"Best practice is 'PermitRootLogin no'. If it says 'yes' or is missing, root login may be allowed."},
+  {cat:"SSH",q:"A user says their SSH key isn't being accepted. Check the permissions on their authorized_keys file.",ubuntu:"ls -l /home/devuser/.ssh/authorized_keys",rhel:"ls -l /home/devuser/.ssh/authorized_keys",note:"authorized_keys must be 600 and owned by the user. Wrong perms cause SSH to silently ignore the file."},
+  {cat:"SSH",q:"Check what authentication methods are currently allowed in the SSH config.",ubuntu:"grep AuthenticationMethods /etc/ssh/sshd_config",rhel:"grep AuthenticationMethods /etc/ssh/sshd_config",note:"If this line is missing, SSH falls back to its defaults which usually include password auth."},
+  {cat:"SSH",q:"See which users are currently logged into the server via SSH or otherwise.",ubuntu:"who",rhel:"who",note:"Shows username, terminal, login time, and source IP. Use w for more detail including what they're running."},
+  {cat:"SSH",q:"Check if SSH port 22 is currently listening on this server.",ubuntu:"sudo ss -tlnp | grep 22",rhel:"sudo ss -tlnp | grep 22",note:"If nothing returns, sshd isn't listening — service may be down or configured on a different port."},
+  {cat:"SSH",q:"View the contents of a user's authorized_keys file to verify their public key is present.",ubuntu:"cat /home/devuser/.ssh/authorized_keys",rhel:"cat /home/devuser/.ssh/authorized_keys",note:"Each line is one public key. If the file is empty or missing the key, SSH key auth will fail."},
 
-  // Disk
+  // Disk (14)
   {cat:"Disk",q:"A cron job is failing because the disk is full. Get a human-readable overview of disk usage across all mounted filesystems.",ubuntu:"df -h",rhel:"df -h",note:"Look for filesystems at or near 100% Use. Same command on both distros."},
   {cat:"Disk",q:"You know /var is full but need to find which subdirectory is consuming the most space.",ubuntu:"sudo du -sh /var/*",rhel:"sudo du -sh /var/*",note:"-s summarizes each item, -h is human-readable. Pipe to | sort -h to sort by size."},
-  {cat:"Disk",q:"A partition shows 100% disk usage but df shows free space. You suspect inode exhaustion. Check inode usage.",ubuntu:"df -i",rhel:"df -i",note:"Running out of inodes means you can't create new files even with free blocks."},
-  {cat:"Disk",q:"You need to find all files larger than 500MB anywhere on the system to free up space.",ubuntu:"sudo find / -size +500M -type f",rhel:"sudo find / -size +500M -type f",note:"Add 2>/dev/null to suppress permission errors on protected directories."},
-  {cat:"Disk",q:"You want to check the SMART health data and error count of the disk at /dev/sda.",ubuntu:"sudo smartctl -a /dev/sda",rhel:"sudo smartctl -a /dev/sda",note:"Requires smartmontools. Look for Reallocated_Sector_Ct and Current_Pending_Sector counts."},
+  {cat:"Disk",q:"A partition shows 100% disk usage but df shows free space. Check for inode exhaustion.",ubuntu:"df -i",rhel:"df -i",note:"Running out of inodes means you can't create new files even with free blocks."},
+  {cat:"Disk",q:"Find all files larger than 500MB anywhere on the system to free up space.",ubuntu:"sudo find / -size +500M -type f",rhel:"sudo find / -size +500M -type f",note:"Add 2>/dev/null to suppress permission errors on protected directories."},
+  {cat:"Disk",q:"Check the SMART health data and error count of the disk at /dev/sda.",ubuntu:"sudo smartctl -a /dev/sda",rhel:"sudo smartctl -a /dev/sda",note:"Requires smartmontools. Look for Reallocated_Sector_Ct and Current_Pending_Sector counts."},
+  {cat:"Disk",q:"List all block devices and their mount points to understand the disk layout.",ubuntu:"lsblk",rhel:"lsblk",note:"Shows disks, partitions, and where they're mounted in a tree format. Add -f to see filesystem types."},
+  {cat:"Disk",q:"Find all files in /var/log older than 30 days that could be cleaned up.",ubuntu:"sudo find /var/log -mtime +30 -type f",rhel:"sudo find /var/log -mtime +30 -type f",note:"-mtime +30 matches files last modified more than 30 days ago. Add -delete to remove them."},
+  {cat:"Disk",q:"Check the filesystem type and UUID of all mounted partitions.",ubuntu:"sudo blkid",rhel:"sudo blkid",note:"Shows device path, UUID, and filesystem type. Useful when editing /etc/fstab."},
+  {cat:"Disk",q:"Check how much space the /home directory is using in total.",ubuntu:"sudo du -sh /home",rhel:"sudo du -sh /home",note:"-s gives a single total rather than per-subdirectory breakdown. Useful for a quick size check."},
+  {cat:"Disk",q:"Show disk I/O statistics in real time to see which process is hammering the disk.",ubuntu:"sudo iotop",rhel:"sudo iotop",note:"Requires iotop to be installed. Shows per-process read/write rates. Press o to show only active processes."},
+  {cat:"Disk",q:"View the partition table of disk /dev/sda.",ubuntu:"sudo fdisk -l /dev/sda",rhel:"sudo fdisk -l /dev/sda",note:"Shows partition start/end sectors, sizes, and types. Use gdisk for GPT disks."},
+  {cat:"Disk",q:"Find all files in /tmp that haven't been accessed in more than 7 days.",ubuntu:"sudo find /tmp -atime +7 -type f",rhel:"sudo find /tmp -atime +7 -type f",note:"-atime checks access time. Safe to clean up old temp files this way on most systems."},
+  {cat:"Disk",q:"Check how full the /boot partition is — important before applying kernel updates.",ubuntu:"df -h /boot",rhel:"df -h /boot",note:"A full /boot partition will cause kernel updates to fail. Old kernels can be removed to free space."},
+  {cat:"Disk",q:"Display disk read/write throughput statistics for all devices updated every 2 seconds.",ubuntu:"iostat -x 2",rhel:"iostat -x 2",note:"Requires sysstat. The %util column shows how busy each disk is. Near 100% means saturation."},
 
-  // Networking
-  {cat:"Networking",q:"You need to see which ports are currently listening on this server and what processes own them.",ubuntu:"sudo ss -tulnp",rhel:"sudo ss -tulnp",note:"-t=TCP -u=UDP -l=listening -n=numeric -p=show process. Replaces the older netstat."},
+  // Networking (16)
+  {cat:"Networking",q:"See which ports are currently listening on this server and what processes own them.",ubuntu:"sudo ss -tulnp",rhel:"sudo ss -tulnp",note:"-t=TCP -u=UDP -l=listening -n=numeric -p=show process. Replaces the older netstat."},
   {cat:"Networking",q:"Show all network interfaces and their currently assigned IP addresses.",ubuntu:"ip addr show",rhel:"ip addr show",note:"Shorthand: ip a. Replaces the older ifconfig command on modern Linux."},
-  {cat:"Networking",q:"You need to view the current routing table to check the default gateway.",ubuntu:"ip route show",rhel:"ip route show",note:"Look for the default route line. Shorthand: ip r."},
+  {cat:"Networking",q:"View the current routing table to check the default gateway.",ubuntu:"ip route show",rhel:"ip route show",note:"Look for the default route line. Shorthand: ip r."},
   {cat:"Networking",q:"DNS resolution is failing on this server. Check what DNS servers are currently configured.",ubuntu:"cat /etc/resolv.conf",rhel:"cat /etc/resolv.conf",note:"Lists the nameserver entries the system uses. If wrong, all hostname resolution will fail."},
-  {cat:"Networking",q:"You want to check the current ARP table to see what MAC addresses are mapped to IPs on the local segment.",ubuntu:"arp -n",rhel:"arp -n",note:"-n shows numeric addresses. Useful for spotting unexpected devices or duplicate IPs."},
-  {cat:"Networking",q:"You want to confirm a web server process is actually bound to port 80 on this machine.",ubuntu:"curl -v http://localhost",rhel:"curl -v http://localhost",note:"-v shows headers and connection steps. Use -k to skip TLS validation on HTTPS."},
-  {cat:"Networking",q:"You need to check the hostname currently assigned to this server.",ubuntu:"hostnamectl",rhel:"hostnamectl",note:"Also shows OS, kernel, and machine ID. Use hostnamectl set-hostname to change it."},
+  {cat:"Networking",q:"Check the current ARP table to see what MAC addresses are mapped to IPs on the local segment.",ubuntu:"arp -n",rhel:"arp -n",note:"-n shows numeric addresses. Useful for spotting unexpected devices or duplicate IPs."},
+  {cat:"Networking",q:"Confirm a web server process is actually bound to port 80 on this machine.",ubuntu:"curl -v http://localhost",rhel:"curl -v http://localhost",note:"-v shows headers and connection steps. Use -k to skip TLS validation on HTTPS."},
+  {cat:"Networking",q:"Check the hostname currently assigned to this server.",ubuntu:"hostnamectl",rhel:"hostnamectl",note:"Also shows OS, kernel, and machine ID. Use hostnamectl set-hostname to change it."},
+  {cat:"Networking",q:"Bring a network interface named eth0 down.",ubuntu:"sudo ip link set eth0 down",rhel:"sudo ip link set eth0 down",note:"This immediately drops all traffic on that interface. Use 'up' to bring it back."},
+  {cat:"Networking",q:"Bring a network interface named eth0 back up after it was taken down.",ubuntu:"sudo ip link set eth0 up",rhel:"sudo ip link set eth0 up",note:"If the interface was down due to a config change, you may also need to re-request a DHCP lease."},
+  {cat:"Networking",q:"Show the current firewall rules to see what traffic is being allowed or blocked.",ubuntu:"sudo iptables -L -n -v",rhel:"sudo firewall-cmd --list-all",note:"Ubuntu typically uses iptables directly; RHEL uses firewalld with the firewall-cmd interface."},
+  {cat:"Networking",q:"Permanently allow port 443 through the firewall.",ubuntu:"sudo ufw allow 443",rhel:"sudo firewall-cmd --permanent --add-port=443/tcp",note:"On RHEL you must also run firewall-cmd --reload after adding permanent rules."},
+  {cat:"Networking",q:"Reload the firewall after making permanent rule changes on a RHEL system.",ubuntu:"sudo ufw reload",rhel:"sudo firewall-cmd --reload",note:"Without reloading, permanent rules are staged but not active in the running config."},
+  {cat:"Networking",q:"Check the network interface statistics including errors and dropped packets for eth0.",ubuntu:"ip -s link show eth0",rhel:"ip -s link show eth0",note:"Look for non-zero RX/TX errors or drops — these indicate hardware or cable issues."},
+  {cat:"Networking",q:"Test DNS resolution of a hostname by querying the configured nameserver.",ubuntu:"dig google.com",rhel:"dig google.com",note:"Shows the full DNS response including TTL and which server answered. nslookup also works."},
+  {cat:"Networking",q:"Display all active network connections and their states.",ubuntu:"sudo ss -anp",rhel:"sudo ss -anp",note:"Shows ESTABLISHED, TIME_WAIT, LISTEN etc. Useful for spotting unexpected outbound connections."},
+  {cat:"Networking",q:"Check if a specific service port is open and listening using netstat.",ubuntu:"sudo netstat -tlnp | grep 8080",rhel:"sudo netstat -tlnp | grep 8080",note:"netstat is older but still widely available. ss is the modern replacement on most distros."},
 
-  // Processes
+  // Processes (14)
   {cat:"Processes",q:"The server is slow. Get a real-time view of CPU and memory usage by process.",ubuntu:"top",rhel:"top",note:"Press M to sort by memory, P by CPU. htop is friendlier if installed."},
-  {cat:"Processes",q:"You need to find the PID of a process named nginx that may be running.",ubuntu:"pgrep nginx",rhel:"pgrep nginx",note:"Returns just the PID. Use ps aux | grep nginx for the full command path and more detail."},
+  {cat:"Processes",q:"Find the PID of a process named nginx.",ubuntu:"pgrep nginx",rhel:"pgrep nginx",note:"Returns just the PID. Use ps aux | grep nginx for the full command path and more detail."},
   {cat:"Processes",q:"A process with PID 4821 is consuming too much CPU and needs to be killed immediately.",ubuntu:"sudo kill -9 4821",rhel:"sudo kill -9 4821",note:"-9 sends SIGKILL which cannot be ignored. Try kill 4821 first to allow graceful shutdown."},
-  {cat:"Processes",q:"You need to see a full process tree with PIDs to understand which parent spawned a misbehaving child.",ubuntu:"pstree -p",rhel:"pstree -p",note:"-p shows PIDs next to each process. Useful for tracking down zombie or orphan processes."},
-  {cat:"Processes",q:"A script is running but you don't know its PID. Find all processes matching the name 'backup.sh'.",ubuntu:"ps aux | grep backup.sh",rhel:"ps aux | grep backup.sh",note:"The grep itself will appear in results — filter it with | grep -v grep."},
+  {cat:"Processes",q:"See a full process tree with PIDs to understand which parent spawned a misbehaving child.",ubuntu:"pstree -p",rhel:"pstree -p",note:"-p shows PIDs next to each process. Useful for tracking down zombie or orphan processes."},
+  {cat:"Processes",q:"Find all processes matching the name 'backup.sh'.",ubuntu:"ps aux | grep backup.sh",rhel:"ps aux | grep backup.sh",note:"The grep itself will appear in results — filter it with | grep -v grep."},
+  {cat:"Processes",q:"Show a sorted real-time view of processes with memory and CPU usage using a more user-friendly tool.",ubuntu:"htop",rhel:"htop",note:"htop must be installed separately. Use F6 to sort, F9 to kill. Much easier to use than top."},
+  {cat:"Processes",q:"List all processes running as the user www-data.",ubuntu:"ps aux | grep www-data",rhel:"ps aux | grep apache",note:"Ubuntu runs Apache as www-data; RHEL runs it as apache. Adjust username accordingly."},
+  {cat:"Processes",q:"Check how long a process with PID 1234 has been running.",ubuntu:"ps -p 1234 -o etime",rhel:"ps -p 1234 -o etime",note:"etime shows elapsed time since the process started. Use lstart to show the actual start time."},
+  {cat:"Processes",q:"Send a graceful termination signal to a process with PID 5678 to allow it to clean up.",ubuntu:"sudo kill -15 5678",rhel:"sudo kill -15 5678",note:"-15 sends SIGTERM which the process can catch and handle. Use -9 only if SIGTERM doesn't work."},
+  {cat:"Processes",q:"Find which process is using port 3000.",ubuntu:"sudo lsof -i :3000",rhel:"sudo lsof -i :3000",note:"lsof lists open files including network sockets. The PID column tells you what to kill."},
+  {cat:"Processes",q:"List all open files being used by a process with PID 2222.",ubuntu:"sudo lsof -p 2222",rhel:"sudo lsof -p 2222",note:"Useful for finding which files or sockets a process has open — good for leak investigation."},
+  {cat:"Processes",q:"Show the niceness value and priority of all running processes.",ubuntu:"ps aux -o pid,ni,pri,comm",rhel:"ps aux -o pid,ni,pri,comm",note:"Niceness ranges from -20 (highest priority) to 19 (lowest). Use renice to change it."},
+  {cat:"Processes",q:"Run a command with lower priority so it doesn't impact other processes.",ubuntu:"nice -n 19 bash myscript.sh",rhel:"nice -n 19 bash myscript.sh",note:"19 is the lowest priority. Useful for long-running background jobs like backups or indexing."},
+  {cat:"Processes",q:"Check the environment variables of a running process with PID 3333.",ubuntu:"sudo cat /proc/3333/environ | tr '\\0' '\\n'",rhel:"sudo cat /proc/3333/environ | tr '\\0' '\\n'",note:"Environment variables in /proc are null-separated. tr converts them to newlines for readability."},
 
-  // Permissions
+  // Permissions (12)
   {cat:"Permissions",q:"A user can't read a file at /opt/app/config.yml. Check the file's current permissions and owner.",ubuntu:"ls -l /opt/app/config.yml",rhel:"ls -l /opt/app/config.yml",note:"Output: permissions, links, owner, group, size, date, name. rwxr-xr-x means owner full, others read/exec."},
-  {cat:"Permissions",q:"You need to give the owner execute permission on a script at /opt/scripts/deploy.sh.",ubuntu:"sudo chmod u+x /opt/scripts/deploy.sh",rhel:"sudo chmod u+x /opt/scripts/deploy.sh",note:"u=user/owner, g=group, o=others, a=all. + adds, - removes, = sets exactly."},
-  {cat:"Permissions",q:"A web app is failing because /var/www/html is owned by root. Change its owner to the www-data user.",ubuntu:"sudo chown www-data /var/www/html",rhel:"sudo chown apache /var/www/html",note:"Ubuntu's web user is www-data; RHEL uses apache. Add -R to apply recursively."},
-  {cat:"Permissions",q:"You want to check what groups a user named jsmith belongs to.",ubuntu:"groups jsmith",rhel:"groups jsmith",note:"Use id jsmith for more detail including UID, GID, and all supplementary groups."},
-  {cat:"Permissions",q:"You are auditing for security and need to find all files on the system with the SUID bit set.",ubuntu:"sudo find / -perm -4000 -type f",rhel:"sudo find / -perm -4000 -type f",note:"SUID lets users run the file with the owner's privileges. Common legit example: /usr/bin/passwd."},
+  {cat:"Permissions",q:"Give the owner execute permission on a script at /opt/scripts/deploy.sh.",ubuntu:"sudo chmod u+x /opt/scripts/deploy.sh",rhel:"sudo chmod u+x /opt/scripts/deploy.sh",note:"u=user/owner, g=group, o=others, a=all. + adds, - removes, = sets exactly."},
+  {cat:"Permissions",q:"A web app is failing because /var/www/html is owned by root. Change its owner to the web user.",ubuntu:"sudo chown www-data /var/www/html",rhel:"sudo chown apache /var/www/html",note:"Ubuntu's web user is www-data; RHEL uses apache. Add -R to apply recursively."},
+  {cat:"Permissions",q:"Recursively set permissions on /var/www/html so the owner has full access and others have read only.",ubuntu:"sudo chmod -R 755 /var/www/html",rhel:"sudo chmod -R 755 /var/www/html",note:"755 = rwxr-xr-x. Owner can do everything; group and others can read and execute."},
+  {cat:"Permissions",q:"Find all SUID files on the system as part of a security audit.",ubuntu:"sudo find / -perm -4000 -type f",rhel:"sudo find / -perm -4000 -type f",note:"SUID lets users run the file with the owner's privileges. Common legit example: /usr/bin/passwd."},
+  {cat:"Permissions",q:"Set the sticky bit on the /tmp directory so only file owners can delete their own files.",ubuntu:"sudo chmod +t /tmp",rhel:"sudo chmod +t /tmp",note:"The sticky bit on a directory prevents users from deleting files owned by others. /tmp should always have it."},
+  {cat:"Permissions",q:"Check the full details of a file's permissions, size, and timestamps.",ubuntu:"stat /opt/app/config.yml",rhel:"stat /opt/app/config.yml",note:"stat shows owner, group, permissions in octal and symbolic, and all three timestamps."},
+  {cat:"Permissions",q:"Set ownership of /opt/app and all its contents to the appuser user and appgroup group.",ubuntu:"sudo chown -R appuser:appgroup /opt/app",rhel:"sudo chown -R appuser:appgroup /opt/app",note:"-R applies recursively. user:group sets both owner and group in one command."},
+  {cat:"Permissions",q:"Find all world-writable files on the system which could be a security risk.",ubuntu:"sudo find / -perm -o+w -type f",rhel:"sudo find / -perm -o+w -type f",note:"World-writable files can be modified by any user. Exclude /proc and /sys with -not -path."},
+  {cat:"Permissions",q:"Check the default umask value for the current session.",ubuntu:"umask",rhel:"umask",note:"umask subtracts from 666 for files and 777 for dirs. A umask of 022 gives 644 files and 755 dirs."},
+  {cat:"Permissions",q:"Check the SELinux context of a file at /var/www/html/index.html.",ubuntu:"ls -Z /var/www/html/index.html",rhel:"ls -Z /var/www/html/index.html",note:"SELinux contexts are relevant mainly on RHEL. If context is wrong, the web server may be denied access."},
+  {cat:"Permissions",q:"Check the current SELinux enforcement mode.",ubuntu:"getenforce",rhel:"getenforce",note:"Returns Enforcing, Permissive, or Disabled. On Ubuntu SELinux is rarely used — AppArmor is the default MAC system."},
 
-  // Services
+  // Services (12)
   {cat:"Services",q:"A web app is down. Check if the nginx service is running and see its recent status.",ubuntu:"sudo systemctl status nginx",rhel:"sudo systemctl status nginx",note:"Shows active/inactive state, last log lines, and PID. First command when a service is down."},
-  {cat:"Services",q:"You've fixed a config error and need to restart nginx to apply the changes.",ubuntu:"sudo systemctl restart nginx",rhel:"sudo systemctl restart nginx",note:"Use reload if the service supports it to apply config without dropping connections."},
-  {cat:"Services",q:"You need nginx to start automatically on boot.",ubuntu:"sudo systemctl enable nginx",rhel:"sudo systemctl enable nginx",note:"Creates a symlink in /etc/systemd/system/. Add --now to enable and start in one command."},
-  {cat:"Services",q:"You want to see logs for the nginx service from the last 30 minutes.",ubuntu:"sudo journalctl -u nginx --since '30 minutes ago'",rhel:"sudo journalctl -u nginx --since '30 minutes ago'",note:"--since and --until accept natural language time expressions."},
+  {cat:"Services",q:"Restart nginx to apply config changes.",ubuntu:"sudo systemctl restart nginx",rhel:"sudo systemctl restart nginx",note:"Use reload if the service supports it to apply config without dropping connections."},
+  {cat:"Services",q:"Enable nginx to start automatically on boot.",ubuntu:"sudo systemctl enable nginx",rhel:"sudo systemctl enable nginx",note:"Creates a symlink in /etc/systemd/system/. Add --now to enable and start in one command."},
+  {cat:"Services",q:"See logs for the nginx service from the last 30 minutes.",ubuntu:"sudo journalctl -u nginx --since '30 minutes ago'",rhel:"sudo journalctl -u nginx --since '30 minutes ago'",note:"--since and --until accept natural language time expressions."},
   {cat:"Services",q:"A service unit file was modified on disk. Reload systemd so it picks up the changes.",ubuntu:"sudo systemctl daemon-reload",rhel:"sudo systemctl daemon-reload",note:"Always run this after editing a .service file or changes won't be recognized."},
+  {cat:"Services",q:"List all services that are currently failing.",ubuntu:"sudo systemctl --failed",rhel:"sudo systemctl --failed",note:"Quick way to see what's broken across the whole system in one command."},
+  {cat:"Services",q:"Disable a service named apache2 so it no longer starts on boot.",ubuntu:"sudo systemctl disable apache2",rhel:"sudo systemctl disable httpd",note:"Ubuntu's Apache package is apache2; RHEL names it httpd. This only prevents autostart — it doesn't stop the running service."},
+  {cat:"Services",q:"Check whether a service named cron is enabled to start on boot.",ubuntu:"sudo systemctl is-enabled cron",rhel:"sudo systemctl is-enabled crond",note:"Returns 'enabled' or 'disabled'. Ubuntu uses cron; RHEL uses crond."},
+  {cat:"Services",q:"Stop a service named mysql immediately.",ubuntu:"sudo systemctl stop mysql",rhel:"sudo systemctl stop mysqld",note:"Ubuntu names the service mysql; RHEL names it mysqld. This stops it immediately but doesn't disable autostart."},
+  {cat:"Services",q:"View the full unit file for the nginx service to understand how it's configured.",ubuntu:"sudo systemctl cat nginx",rhel:"sudo systemctl cat nginx",note:"Prints the actual .service file content. Useful for understanding ExecStart, dependencies, and restart policy."},
+  {cat:"Services",q:"List all active services currently running on the system.",ubuntu:"sudo systemctl list-units --type=service --state=active",rhel:"sudo systemctl list-units --type=service --state=active",note:"Gives a full picture of what's running. Pipe to grep to filter for a specific service."},
+  {cat:"Services",q:"Reload nginx config without dropping active connections.",ubuntu:"sudo systemctl reload nginx",rhel:"sudo systemctl reload nginx",note:"Not all services support reload. Check the unit file for ExecReload to confirm it's supported."},
 
-  // Users
-  {cat:"Users",q:"Create a new user named devuser with a home directory.",ubuntu:"sudo useradd -m devuser",rhel:"sudo useradd -m devuser",note:"-m creates /home/devuser. On RHEL, home dir creation may be default depending on config."},
+  // Users (12)
+  {cat:"Users",q:"Create a new user named devuser with a home directory.",ubuntu:"sudo useradd -m devuser",rhel:"sudo useradd -m devuser",note:"-m creates /home/devuser. Without it no home directory is created."},
   {cat:"Users",q:"Set or reset the password for a user named devuser.",ubuntu:"sudo passwd devuser",rhel:"sudo passwd devuser",note:"Running passwd without a username changes your own password."},
-  {cat:"Users",q:"A user named devuser needs sudo access. Add them to the appropriate admin group.",ubuntu:"sudo usermod -aG sudo devuser",rhel:"sudo usermod -aG wheel devuser",note:"Ubuntu's admin group is 'sudo'; RHEL uses 'wheel'. -a appends, never replaces."},
+  {cat:"Users",q:"Add devuser to the sudo/wheel group for admin access.",ubuntu:"sudo usermod -aG sudo devuser",rhel:"sudo usermod -aG wheel devuser",note:"Ubuntu uses the 'sudo' group; RHEL uses 'wheel'. -a appends rather than replacing groups."},
   {cat:"Users",q:"Lock a user account named devuser immediately to prevent login.",ubuntu:"sudo usermod -L devuser",rhel:"sudo usermod -L devuser",note:"-L locks by prepending ! to the password hash. Use -U to unlock. The account still exists."},
   {cat:"Users",q:"See the last time users logged into this server.",ubuntu:"last",rhel:"last",note:"Shows login history from /var/log/wtmp. Use lastb to see failed login attempts."},
+  {cat:"Users",q:"Delete a user named devuser and remove their home directory.",ubuntu:"sudo userdel -r devuser",rhel:"sudo userdel -r devuser",note:"-r removes the home directory and mail spool. Without it the home dir is left behind."},
+  {cat:"Users",q:"Change the default shell for a user named devuser to /bin/bash.",ubuntu:"sudo chsh -s /bin/bash devuser",rhel:"sudo chsh -s /bin/bash devuser",note:"chsh changes the login shell. The new shell must be listed in /etc/shells."},
+  {cat:"Users",q:"Check when a user's password expires and account policy details.",ubuntu:"sudo chage -l devuser",rhel:"sudo chage -l devuser",note:"Shows last password change, expiry, and inactive/expiration dates. Use chage -M to set max days."},
+  {cat:"Users",q:"Force a user named devuser to change their password on next login.",ubuntu:"sudo chage -d 0 devuser",rhel:"sudo chage -d 0 devuser",note:"Setting last password change to day 0 forces an immediate password change at next login."},
+  {cat:"Users",q:"View the /etc/passwd file to see all user accounts and their home directories.",ubuntu:"cat /etc/passwd",rhel:"cat /etc/passwd",note:"Format: username:x:UID:GID:comment:home:shell. The x means password is in /etc/shadow."},
+  {cat:"Users",q:"Check the contents of /etc/sudoers to see who has sudo privileges.",ubuntu:"sudo cat /etc/sudoers",rhel:"sudo cat /etc/sudoers",note:"Use visudo to edit safely — it validates syntax before saving. Mistakes can lock you out."},
+  {cat:"Users",q:"Show all currently logged in users and what they are running.",ubuntu:"w",rhel:"w",note:"Shows uptime, load, and per-user info including login time, idle time, and current process."},
 
-  // Logs
-  {cat:"Logs",q:"An application crashed. View the most recent 100 lines of the main system log.",ubuntu:"sudo tail -n 100 /var/log/syslog",rhel:"sudo tail -n 100 /var/log/messages",note:"Ubuntu logs to syslog; RHEL logs general system messages to /var/log/messages."},
-  {cat:"Logs",q:"Search the authentication log for all lines containing 'Failed password'.",ubuntu:"sudo grep 'Failed password' /var/log/auth.log",rhel:"sudo grep 'Failed password' /var/log/secure",note:"Pipe to | tail -20 to see only the most recent failures."},
-  {cat:"Logs",q:"Watch a log file in real time as new entries are written to it.",ubuntu:"sudo tail -f /var/log/syslog",rhel:"sudo tail -f /var/log/messages",note:"-f follows the file. Use -F to handle log rotation automatically. Ctrl+C to stop."},
-  {cat:"Logs",q:"View kernel messages since boot to look for hardware errors.",ubuntu:"sudo dmesg | less",rhel:"sudo dmesg | less",note:"Pipe to grep -i error to filter. dmesg reads the kernel ring buffer."},
-  {cat:"Logs",q:"You need to see all authentication and sudo activity in the system journal.",ubuntu:"sudo journalctl _COMM=sudo",rhel:"sudo journalctl _COMM=sudo",note:"Works on both distros. Also check journalctl -u systemd-logind for session events."},
-
-  // Memory
-  {cat:"Memory",q:"Get a quick snapshot of total, used, and free memory on the server.",ubuntu:"free -h",rhel:"free -h",note:"-h = human-readable. The 'available' column is more useful than 'free' for what apps can use."},
-  {cat:"Memory",q:"You suspect a memory leak in a process with PID 3322. Check its current memory map breakdown.",ubuntu:"sudo cat /proc/3322/smaps",rhel:"sudo cat /proc/3322/smaps",note:"smaps gives a detailed breakdown of memory segments. /proc/PID/status gives a shorter summary."},
-  {cat:"Memory",q:"The OOM killer has been running. Find which processes it has recently killed.",ubuntu:"sudo journalctl -k | grep -i 'oom'",rhel:"sudo journalctl -k | grep -i 'oom'",note:"-k filters to kernel messages only. OOM kills also appear in dmesg output."},
-
-  // Groups
+  // Groups (12)
   {cat:"Groups",q:"Check what groups a user named devuser belongs to.",ubuntu:"groups devuser",rhel:"groups devuser",note:"Lists all groups the user is a member of. Use id devuser for more detail including UID and GID."},
-  {cat:"Groups",q:"List all members of a group named developers.",ubuntu:"getent group developers",rhel:"getent group developers",note:"getent queries the system databases including /etc/group and any LDAP/AD sources if configured."},
-  {cat:"Groups",q:"View the raw group file to see all groups and their members on the system.",ubuntu:"cat /etc/group",rhel:"cat /etc/group",note:"Format is groupname:password:GID:members. The password field is usually x meaning it's in /etc/gshadow."},
-  {cat:"Groups",q:"Find all groups that exist on the system using getent.",ubuntu:"getent group",rhel:"getent group",note:"Unlike cat /etc/group, getent also returns groups from LDAP or Active Directory if the system is joined to a domain."},
+  {cat:"Groups",q:"List all members of a group named developers.",ubuntu:"getent group developers",rhel:"getent group developers",note:"getent queries /etc/group and also LDAP/AD sources if the system is domain-joined."},
+  {cat:"Groups",q:"View the raw group file to see all groups and their members.",ubuntu:"cat /etc/group",rhel:"cat /etc/group",note:"Format: groupname:password:GID:members. The password field is usually x meaning it's in /etc/gshadow."},
+  {cat:"Groups",q:"List all groups on the system including those from LDAP or Active Directory.",ubuntu:"getent group",rhel:"getent group",note:"Unlike cat /etc/group, getent also returns groups from directory services if configured."},
   {cat:"Groups",q:"Create a new group named developers.",ubuntu:"sudo groupadd developers",rhel:"sudo groupadd developers",note:"The new group is added to /etc/group. Use -g to specify a custom GID."},
-  {cat:"Groups",q:"Add an existing user named devuser to the developers group without removing them from their other groups.",ubuntu:"sudo usermod -aG developers devuser",rhel:"sudo usermod -aG developers devuser",note:"-a is critical here — without it, usermod replaces all supplementary groups instead of appending."},
+  {cat:"Groups",q:"Add an existing user named devuser to the developers group without removing their other groups.",ubuntu:"sudo usermod -aG developers devuser",rhel:"sudo usermod -aG developers devuser",note:"-a is critical here — without it, usermod replaces all supplementary groups instead of appending."},
   {cat:"Groups",q:"Remove a user named devuser from the developers group.",ubuntu:"sudo gpasswd -d devuser developers",rhel:"sudo gpasswd -d devuser developers",note:"gpasswd manages group membership. The change takes effect on the user's next login."},
   {cat:"Groups",q:"Delete a group named developers from the system.",ubuntu:"sudo groupdel developers",rhel:"sudo groupdel developers",note:"You cannot delete a group that is the primary group of any existing user."},
   {cat:"Groups",q:"Show the numeric UID, primary GID, and all group memberships for a user named devuser.",ubuntu:"id devuser",rhel:"id devuser",note:"More detailed than groups — shows GID numbers alongside names, useful for permission troubleshooting."},
-  {cat:"Groups",q:"Check which group owns a file at /opt/app/config.yml and what the group permissions are.",ubuntu:"stat /opt/app/config.yml",rhel:"stat /opt/app/config.yml",note:"stat shows owner, group, permissions in octal and symbolic, and timestamps. More detail than ls -l."},
+  {cat:"Groups",q:"Check which group owns a file and what the group permissions are.",ubuntu:"stat /opt/app/config.yml",rhel:"stat /opt/app/config.yml",note:"stat shows owner, group, permissions in octal and symbolic, and timestamps. More detail than ls -l."},
+  {cat:"Groups",q:"Change the primary group of user devuser to the developers group.",ubuntu:"sudo usermod -g developers devuser",rhel:"sudo usermod -g developers devuser",note:"-g sets the primary group. -G (uppercase) sets supplementary groups. Don't confuse the two."},
+  {cat:"Groups",q:"Rename the group oldgroup to newgroup.",ubuntu:"sudo groupmod -n newgroup oldgroup",rhel:"sudo groupmod -n newgroup oldgroup",note:"groupmod modifies group properties. The GID stays the same — only the name changes."},
 
-  // Package Management
+  // Logs (14)
+  {cat:"Logs",q:"View the most recent 100 lines of the main system log.",ubuntu:"sudo tail -n 100 /var/log/syslog",rhel:"sudo tail -n 100 /var/log/messages",note:"Ubuntu logs to syslog; RHEL logs general system messages to /var/log/messages."},
+  {cat:"Logs",q:"Search the authentication log for all lines containing 'Failed password'.",ubuntu:"sudo grep 'Failed password' /var/log/auth.log",rhel:"sudo grep 'Failed password' /var/log/secure",note:"Pipe to | tail -20 to see only the most recent failures."},
+  {cat:"Logs",q:"Watch a log file in real time as new entries are written to it.",ubuntu:"sudo tail -f /var/log/syslog",rhel:"sudo tail -f /var/log/messages",note:"-f follows the file. Use -F to handle log rotation automatically. Ctrl+C to stop."},
+  {cat:"Logs",q:"View kernel messages since boot to look for hardware errors.",ubuntu:"sudo dmesg | less",rhel:"sudo dmesg | less",note:"Pipe to grep -i error to filter. dmesg reads the kernel ring buffer."},
+  {cat:"Logs",q:"See all authentication and sudo activity in the system journal.",ubuntu:"sudo journalctl _COMM=sudo",rhel:"sudo journalctl _COMM=sudo",note:"Also check journalctl -u systemd-logind for session events."},
+  {cat:"Logs",q:"View all journal entries from the current boot only.",ubuntu:"sudo journalctl -b",rhel:"sudo journalctl -b",note:"-b 0 means current boot. Use -b -1 for the previous boot — useful after a crash."},
+  {cat:"Logs",q:"Follow the journal in real time across all services.",ubuntu:"sudo journalctl -f",rhel:"sudo journalctl -f",note:"Like tail -f but for the systemd journal. Shows logs from all services as they come in."},
+  {cat:"Logs",q:"Search all logs for entries containing the word 'error' in the last hour.",ubuntu:"sudo journalctl --since '1 hour ago' | grep -i error",rhel:"sudo journalctl --since '1 hour ago' | grep -i error",note:"Combining journalctl time filters with grep is a fast way to triage recent errors."},
+  {cat:"Logs",q:"Check the nginx error log for recent errors.",ubuntu:"sudo tail -n 50 /var/log/nginx/error.log",rhel:"sudo tail -n 50 /var/log/nginx/error.log",note:"nginx error log location is the same on both distros by default. Check nginx.conf if it's been changed."},
+  {cat:"Logs",q:"Count how many times 'Failed password' appears in the auth log to gauge brute force activity.",ubuntu:"sudo grep -c 'Failed password' /var/log/auth.log",rhel:"sudo grep -c 'Failed password' /var/log/secure",note:"-c returns a count instead of the matching lines. Hundreds or thousands suggests a brute force attack."},
+  {cat:"Logs",q:"View the system journal with human-readable timestamps and output that doesn't truncate lines.",ubuntu:"sudo journalctl -l --no-pager",rhel:"sudo journalctl -l --no-pager",note:"--no-pager sends output directly to stdout. -l shows full lines without truncation."},
+  {cat:"Logs",q:"Check the cron log to see if a scheduled job ran successfully.",ubuntu:"sudo grep CRON /var/log/syslog",rhel:"sudo grep CRON /var/log/cron",note:"Ubuntu logs cron activity in syslog; RHEL has a dedicated /var/log/cron file."},
+  {cat:"Logs",q:"Show journal entries for a specific systemd service unit with priority error or higher.",ubuntu:"sudo journalctl -u nginx -p err",rhel:"sudo journalctl -u nginx -p err",note:"-p accepts: emerg, alert, crit, err, warning, notice, info, debug. err and above is a good starting point."},
+  {cat:"Logs",q:"Check recent kernel messages for out-of-memory events.",ubuntu:"sudo dmesg | grep -i 'out of memory'",rhel:"sudo dmesg | grep -i 'out of memory'",note:"OOM events appear in dmesg as 'Out of memory: Kill process'. Also check journalctl -k."},
+
+  // Memory (10)
+  {cat:"Memory",q:"Get a quick snapshot of total, used, and free memory.",ubuntu:"free -h",rhel:"free -h",note:"-h = human-readable. The 'available' column is more useful than 'free' for what apps can use."},
+  {cat:"Memory",q:"Check the memory map breakdown of a process with PID 3322.",ubuntu:"sudo cat /proc/3322/smaps",rhel:"sudo cat /proc/3322/smaps",note:"smaps gives a detailed breakdown of memory segments. /proc/PID/status gives a shorter summary."},
+  {cat:"Memory",q:"Find which processes the OOM killer has recently killed.",ubuntu:"sudo journalctl -k | grep -i 'oom'",rhel:"sudo journalctl -k | grep -i 'oom'",note:"-k filters to kernel messages only. OOM kills also appear in dmesg output."},
+  {cat:"Memory",q:"Show virtual memory statistics including swap usage and I/O activity.",ubuntu:"vmstat 1 5",rhel:"vmstat 1 5",note:"'1 5' means sample every 1 second for 5 iterations. si/so columns show swap in/out — non-zero means memory pressure."},
+  {cat:"Memory",q:"Check how much swap space is configured and how much is in use.",ubuntu:"swapon --show",rhel:"swapon --show",note:"Shows swap device or file, size, and amount used. If swap is heavily used, the system is under memory pressure."},
+  {cat:"Memory",q:"Show the top 10 processes consuming the most memory.",ubuntu:"ps aux --sort=-%mem | head -10",rhel:"ps aux --sort=-%mem | head -10",note:"--sort=-%mem sorts by memory descending. head -10 limits to the top 10 results."},
+  {cat:"Memory",q:"Check how much memory a specific process with PID 4444 is using.",ubuntu:"sudo cat /proc/4444/status | grep VmRSS",rhel:"sudo cat /proc/4444/status | grep VmRSS",note:"VmRSS is the resident set size — the portion of memory actually in RAM. VmSize includes swapped memory too."},
+  {cat:"Memory",q:"Clear the page cache to free up memory being used for caching.",ubuntu:"sudo sync && sudo echo 3 > /proc/sys/vm/drop_caches",rhel:"sudo sync && sudo echo 3 > /proc/sys/vm/drop_caches",note:"sync flushes dirty pages first. echo 3 drops page cache, dentries, and inodes. Only do this for testing."},
+  {cat:"Memory",q:"Check the current swappiness value which controls how aggressively the kernel uses swap.",ubuntu:"cat /proc/sys/vm/swappiness",rhel:"cat /proc/sys/vm/swappiness",note:"Default is usually 60. Lower values keep data in RAM longer. Set to 10 on database servers."},
+  {cat:"Memory",q:"Check the total memory installed on the server from the DMI hardware information.",ubuntu:"sudo dmidecode -t memory | grep Size",rhel:"sudo dmidecode -t memory | grep Size",note:"dmidecode reads hardware info from the BIOS/UEFI. Useful for confirming physical RAM slots and sizes."},
+
+  // Packages (12)
   {cat:"Packages",q:"A required package named curl is missing. Install it.",ubuntu:"sudo apt install curl",rhel:"sudo dnf install curl",note:"apt is Ubuntu's package manager; RHEL 8+ uses dnf. Older RHEL uses yum."},
-  {cat:"Packages",q:"You need to update the local package index before installing anything.",ubuntu:"sudo apt update",rhel:"sudo dnf check-update",note:"On Ubuntu, always run apt update before apt install. dnf checks for updates automatically but check-update forces it."},
-  {cat:"Packages",q:"Apply all available system updates.",ubuntu:"sudo apt upgrade",rhel:"sudo dnf upgrade",note:"On RHEL, dnf upgrade also handles dependency changes. On Ubuntu you may also want dist-upgrade."},
-  {cat:"Packages",q:"You need to remove a package named apache2 including its config files.",ubuntu:"sudo apt purge apache2",rhel:"sudo dnf remove httpd",note:"Ubuntu's Apache package is apache2; RHEL names it httpd. apt purge removes config files too — apt remove leaves them."},
+  {cat:"Packages",q:"Update the local package index before installing anything.",ubuntu:"sudo apt update",rhel:"sudo dnf check-update",note:"On Ubuntu, always run apt update before apt install. dnf checks for updates automatically."},
+  {cat:"Packages",q:"Apply all available system updates.",ubuntu:"sudo apt upgrade",rhel:"sudo dnf upgrade",note:"On RHEL, dnf upgrade also handles dependency changes."},
+  {cat:"Packages",q:"Remove a package named apache2 including its config files.",ubuntu:"sudo apt purge apache2",rhel:"sudo dnf remove httpd",note:"Ubuntu's Apache package is apache2; RHEL names it httpd. apt purge removes config files too."},
   {cat:"Packages",q:"Check if a package named git is currently installed.",ubuntu:"dpkg -l git",rhel:"rpm -q git",note:"dpkg is the low-level tool on Debian-based systems; rpm is its equivalent on RHEL-based ones."},
+  {cat:"Packages",q:"Search for a package by name to find the correct package to install.",ubuntu:"apt search nginx",rhel:"dnf search nginx",note:"Returns matching package names and descriptions. Useful when you're not sure of the exact package name."},
+  {cat:"Packages",q:"Show detailed information about an installed or available package named nginx.",ubuntu:"apt show nginx",rhel:"dnf info nginx",note:"Shows version, dependencies, description, and maintainer info."},
+  {cat:"Packages",q:"List all installed packages on the system.",ubuntu:"dpkg -l",rhel:"rpm -qa",note:"Pipe to grep to filter. dpkg -l on Ubuntu; rpm -qa on RHEL. Output can be very long."},
+  {cat:"Packages",q:"Find which installed package owns the file /usr/bin/curl.",ubuntu:"dpkg -S /usr/bin/curl",rhel:"rpm -qf /usr/bin/curl",note:"Useful for tracing a binary back to its package for version or removal purposes."},
+  {cat:"Packages",q:"Download a package without installing it.",ubuntu:"sudo apt download nginx",rhel:"sudo dnf download nginx",note:"Saves the .deb or .rpm to the current directory. Useful for offline installs or inspection."},
+  {cat:"Packages",q:"Fix broken package dependencies on the system.",ubuntu:"sudo apt --fix-broken install",rhel:"sudo dnf check && sudo dnf distro-sync",note:"Ubuntu's --fix-broken resolves missing deps. RHEL's distro-sync realigns packages to repo versions."},
+  {cat:"Packages",q:"Clean up downloaded package cache to free disk space.",ubuntu:"sudo apt clean",rhel:"sudo dnf clean all",note:"Removes cached package files from /var/cache/apt or /var/cache/dnf. Safe to run any time."},
+
+  // Cron & Scheduling (10)
+  {cat:"Cron",q:"Edit the crontab for the current user.",ubuntu:"crontab -e",rhel:"crontab -e",note:"Opens the user's crontab in the default editor. Format: minute hour day month weekday command."},
+  {cat:"Cron",q:"List all cron jobs for the current user.",ubuntu:"crontab -l",rhel:"crontab -l",note:"Prints the current user's crontab. Use -u username to list another user's crontab as root."},
+  {cat:"Cron",q:"List all cron jobs for a user named devuser.",ubuntu:"sudo crontab -u devuser -l",rhel:"sudo crontab -u devuser -l",note:"Requires root or sudo. Useful for auditing what scheduled jobs a user has set up."},
+  {cat:"Cron",q:"Check the system-wide cron jobs defined in /etc/crontab.",ubuntu:"cat /etc/crontab",rhel:"cat /etc/crontab",note:"System crontab includes a username field before the command, unlike user crontabs."},
+  {cat:"Cron",q:"List all scripts scheduled to run daily via cron.",ubuntu:"ls /etc/cron.daily",rhel:"ls /etc/cron.daily",note:"Scripts dropped in /etc/cron.daily are run once per day by the cron daemon. Also check cron.hourly and cron.weekly."},
+  {cat:"Cron",q:"Check the cron log to confirm a job ran.",ubuntu:"sudo grep CRON /var/log/syslog | tail -20",rhel:"sudo tail -20 /var/log/cron",note:"Ubuntu logs cron output to syslog; RHEL has a dedicated /var/log/cron file."},
+  {cat:"Cron",q:"Check the status of the cron daemon to confirm it is running.",ubuntu:"sudo systemctl status cron",rhel:"sudo systemctl status crond",note:"Ubuntu's cron daemon is named cron; RHEL's is crond. Both are systemd-managed."},
+  {cat:"Cron",q:"Remove all cron jobs for the current user.",ubuntu:"crontab -r",rhel:"crontab -r",note:"Be careful — this deletes the entire crontab with no confirmation. Use crontab -l first to verify."},
+  {cat:"Cron",q:"View all cron directories to get a full picture of scheduled tasks on the system.",ubuntu:"ls /etc/cron*",rhel:"ls /etc/cron*",note:"Shows cron.d, cron.daily, cron.hourly, cron.monthly, cron.weekly, and /etc/crontab all at once."},
+  {cat:"Cron",q:"Check if anacron is installed and view its job schedule.",ubuntu:"cat /etc/anacrontab",rhel:"cat /etc/anacrontab",note:"anacron handles jobs that may be missed if the system was off. It runs jobs based on days since last run."},
+
+  // System Info (12)
+  {cat:"System Info",q:"Check the current Linux kernel version.",ubuntu:"uname -r",rhel:"uname -r",note:"Shows just the kernel release string. Use uname -a for all system info including architecture."},
+  {cat:"System Info",q:"Check the OS name, version, and distribution details.",ubuntu:"cat /etc/os-release",rhel:"cat /etc/os-release",note:"Standard file on all modern distros. Shows NAME, VERSION_ID, PRETTY_NAME, and more."},
+  {cat:"System Info",q:"Show how long the server has been running and the current load average.",ubuntu:"uptime",rhel:"uptime",note:"Load averages are shown for 1, 5, and 15 minutes. On a 4-core server, a load of 4.0 means fully utilized."},
+  {cat:"System Info",q:"Check the CPU architecture and core count.",ubuntu:"lscpu",rhel:"lscpu",note:"Shows CPU model, cores, threads, sockets, and architecture. Useful before sizing or tuning work."},
+  {cat:"System Info",q:"List all PCI devices including network cards and storage controllers.",ubuntu:"lspci",rhel:"lspci",note:"Useful for identifying hardware. Add -v for verbose output. Requires pciutils package."},
+  {cat:"System Info",q:"Show all USB devices currently connected to the system.",ubuntu:"lsusb",rhel:"lsusb",note:"Useful for identifying USB hardware including network adapters. Requires usbutils package."},
+  {cat:"System Info",q:"Check the system's hardware clock time.",ubuntu:"sudo hwclock",rhel:"sudo hwclock",note:"The hardware clock runs independently of the OS. Use --systohc to sync the hardware clock from system time."},
+  {cat:"System Info",q:"Show the current date and time in UTC.",ubuntu:"date -u",rhel:"date -u",note:"-u forces UTC output regardless of the system timezone. Useful for comparing with logs in UTC."},
+  {cat:"System Info",q:"Check the system timezone currently configured.",ubuntu:"timedatectl",rhel:"timedatectl",note:"Also shows NTP sync status and the hardware clock. Use timedatectl set-timezone to change it."},
+  {cat:"System Info",q:"View detailed information about the system's RAM modules from BIOS data.",ubuntu:"sudo dmidecode -t memory",rhel:"sudo dmidecode -t memory",note:"Shows physical slot info, speed, manufacturer, and capacity. Requires dmidecode package."},
+  {cat:"System Info",q:"Check the system's BIOS or UEFI version.",ubuntu:"sudo dmidecode -t bios",rhel:"sudo dmidecode -t bios",note:"Shows BIOS vendor, version, and release date. Useful before firmware updates."},
+  {cat:"System Info",q:"Show all loaded kernel modules.",ubuntu:"lsmod",rhel:"lsmod",note:"Lists currently loaded kernel modules. Use modinfo <module> for details on a specific one."},
 ];
 
 const RANKS=[
-  [0,"Helpdesk"],[5,"Junior Sysadmin"],[10,"Sysadmin"],[18,"Senior Sysadmin"],[28,"DevOps Eng"],[36,"Site Reliability Eng"],[44,"Linux Wizard"]
+  [0,"Crew Member"],[15,"Ensign"],[35,"Lieutenant"],[60,"Lt. Commander"],[90,"Commander"],[125,"Captain"],[155,"Admiral"]
 ];
 
 let distro="ubuntu";
-let deck=[],correct=0,wrong=0,current=null,inputLocked=false,hintShown=false;
+let deck=[],correct=0,wrong=0,current=null,inputLocked=false,hintShown=false,answerHidden=false;
 let activeFilter="All";
 
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -237,7 +334,6 @@ function setDistro(d){
   badge.className='distro-badge '+d;
   if(current)renderCmd(document.getElementById('cmdInput').value);
 }
-
 document.getElementById('btnUbuntu').onclick=()=>setDistro('ubuntu');
 document.getElementById('btnRhel').onclick=()=>setDistro('rhel');
 
@@ -341,18 +437,16 @@ document.getElementById('btnHint').onclick=()=>{
   const el=document.getElementById('hintText');el.textContent='Hint: '+hint;el.classList.add('show');
 };
 
-let answerHidden=false;
-document.getElementById('btnReveal').textContent='Hide answer';
 document.getElementById('btnReveal').onclick=()=>{
   answerHidden=!answerHidden;
   document.getElementById('cmdDisplay').classList.toggle('hidden-answer',answerHidden);
   document.getElementById('btnReveal').textContent=answerHidden?'Show answer':'Hide answer';
 };
 
-function showFeedback(ok,note,extra){
+function showFeedback(ok,note){
   const el=document.getElementById('feedback');
   el.className='feedback show '+(ok?'correct-fb':'incorrect-fb');
-  el.innerHTML=(extra?'<strong>'+extra+'</strong><br>':'')+note;
+  el.innerHTML=note;
 }
 function hideFeedback(){const el=document.getElementById('feedback');el.className='feedback';el.innerHTML='';}
 function hideHint(){const el=document.getElementById('hintText');el.classList.remove('show');el.textContent='';}
@@ -365,7 +459,6 @@ function showDone(){
 }
 
 document.getElementById('btnRestart').onclick=resetDeck;
-
 buildFilterBar();resetDeck();
 </script>
 </body>
