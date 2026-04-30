@@ -3,128 +3,147 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Linux Troubleshooting Quiz</title>
+<title>Linux Troubleshooting Typing Quiz</title>
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --bg:#0f0f0f;--surface:#1a1a1a;--surface2:#222;--border:#2a2a2a;
-  --text:#e0e0e0;--muted:#555;--correct:#4ec9a0;--incorrect:#f47067;
-  --pending:#333;--accent:#4a9eff;--warn:#e5a945;
-  --ubuntu-col:#e95420;--rhel-col:#ee0000;
-}
-body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:28px 16px;}
-.wrap{width:100%;max-width:920px;}
-header{text-align:center;margin-bottom:22px;}
-header h1{font-size:20px;font-weight:500;letter-spacing:.5px;margin-bottom:4px;}
-header p{font-size:13px;color:var(--muted);}
-.top-bar{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:22px;flex-wrap:wrap;}
-.distro-toggle{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
-.dt-btn{padding:7px 18px;font-size:13px;font-weight:500;cursor:pointer;background:var(--surface);color:var(--muted);border:none;transition:all .15s;}
-.dt-btn.ubuntu.active{background:#3a1a0e;color:var(--ubuntu-col);}
-.dt-btn.rhel.active{background:#2a0808;color:var(--rhel-col);}
-.dt-sep{width:1px;background:var(--border);}
-.filter-bar{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:20px;}
-.f-btn{font-size:12px;padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;transition:all .15s;}
-.f-btn:hover{color:var(--text);border-color:#444;}
-.f-btn.active{background:#1e3a5f;color:var(--accent);border-color:var(--accent);}
-.stats{display:flex;gap:10px;justify-content:center;margin-bottom:22px;flex-wrap:wrap;}
-.stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 18px;text-align:center;min-width:90px;}
-.stat-val{font-size:18px;font-weight:500;}
-.stat-val.green{color:var(--correct);}
-.stat-val.red{color:var(--incorrect);}
-.stat-val.accent{color:var(--accent);}
-.stat-val.rank-val{font-size:13px;font-weight:500;color:var(--warn);}
-.stat-label{font-size:11px;color:var(--muted);margin-top:2px;}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:28px;margin-bottom:20px;}
-.card-top{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
-.scenario{font-size:14px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;}
-.distro-badge{font-size:11px;font-weight:600;padding:2px 9px;border-radius:10px;}
-.distro-badge.ubuntu{background:#3a1a0e;color:var(--ubuntu-col);border:1px solid #6b2e18;}
-.distro-badge.rhel{background:#2a0808;color:var(--rhel-col);border:1px solid #6b1010;}
-.question{font-size:16px;line-height:1.65;color:var(--text);margin-bottom:22px;}
-.cmd-display{font-family:'Cascadia Code','Fira Code',monospace;font-size:15px;background:#111;border:1px solid var(--border);border-radius:6px;padding:14px 16px;letter-spacing:.5px;margin-bottom:18px;min-height:46px;display:flex;align-items:center;flex-wrap:wrap;gap:1px;}
-.hidden-answer .ch{color:transparent!important;background:currentColor;border-radius:2px;}
-.hidden-answer .ch.correct{color:transparent!important;background:var(--correct);}
-.hidden-answer .ch.incorrect{color:transparent!important;background:var(--incorrect);text-decoration:none;}
-.hidden-answer .ch.pending{color:transparent!important;background:var(--pending);}
-.hidden-answer .ch.cursor{border-left:2px solid var(--accent);}
-.ch{display:inline-block;}
-.ch.correct{color:var(--correct);}
-.ch.incorrect{color:var(--incorrect);text-decoration:underline;}
-.ch.pending{color:var(--pending);}
-.ch.cursor{border-left:2px solid var(--accent);}
-input[type=text]{width:100%;background:#111;border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'Cascadia Code','Fira Code',monospace;font-size:15px;padding:12px 14px;outline:none;transition:border-color .15s;}
-input[type=text]:focus{border-color:#444;}
-input[type=text].correct{border-color:var(--correct);}
-input[type=text].incorrect-shake{border-color:var(--incorrect);animation:shake .3s;}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.controls{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;}
-.btn{font-size:13px;padding:8px 18px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;transition:all .15s;}
-.btn:hover{border-color:#555;background:#2a2a2a;}
-.btn.primary{border-color:var(--accent);color:var(--accent);}
-.btn.primary:hover{background:#1e3a5f;}
-.feedback{margin-top:14px;padding:12px 16px;border-radius:6px;font-size:13px;line-height:1.6;display:none;}
-.feedback.show{display:block;}
-.feedback.correct-fb{background:#0d2e22;border:1px solid #1d5a3e;color:#7ddbb8;}
-.feedback.incorrect-fb{background:#2b1214;border:1px solid #6b2a2e;color:#f47067;}
-.hint-text{color:var(--warn);font-size:13px;margin-top:10px;display:none;}
-.hint-text.show{display:block;}
-.progress{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:20px;justify-content:center;}
-.pip{width:8px;height:8px;border-radius:50%;background:var(--border);}
-.pip.correct{background:var(--correct);}
-.pip.incorrect{background:var(--incorrect);}
-.done-screen{text-align:center;padding:40px 20px;display:none;}
-.done-screen.show{display:block;}
-.done-screen h2{font-size:22px;font-weight:500;margin-bottom:8px;}
-.done-screen p{color:var(--muted);font-size:14px;margin-bottom:24px;}
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f0f0f; --surface: #1a1a1a; --border: #2a2a2a;
+    --text: #e0e0e0; --muted: #555; --correct: #4ec9a0;
+    --incorrect: #f47067; --pending: #444; --cursor: #e0e0e0;
+    --accent: #4a9eff; --tag-bg: #1e2a3a; --tag-text: #4a9eff;
+    --ubuntu: #e95420; --rhel: #ee0000;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+  .container { width: 100%; max-width: 820px; }
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 { font-size: 22px; font-weight: 500; margin-bottom: 6px; }
+  header p { font-size: 14px; color: var(--muted); }
+  .distro-toggle { display: flex; justify-content: center; margin-bottom: 20px; }
+  .distro-inner { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .dt-btn { padding: 8px 24px; font-size: 13px; font-weight: 500; cursor: pointer; background: var(--surface); color: var(--muted); border: none; transition: all .15s; }
+  .dt-btn.ubuntu.active { background: #3a1a0e; color: var(--ubuntu); }
+  .dt-btn.rhel.active { background: #2a0808; color: var(--rhel); }
+  .dt-sep { width: 1px; background: var(--border); }
+  .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 24px; justify-content: center; }
+  .filter-btn { font-size: 12px; padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; transition: all .15s; }
+  .filter-btn:hover { color: var(--text); border-color: #444; }
+  .filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .stats { display: flex; gap: 10px; margin-bottom: 20px; }
+  .stat { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 500; color: var(--text); }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .rank-val { font-size: 22px; font-weight: 500; color: var(--accent); }
+  .progress-bar { height: 3px; background: var(--border); border-radius: 2px; margin-bottom: 24px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width .4s ease; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 32px; margin-bottom: 20px; }
+  .card-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .card-tag { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; background: var(--tag-bg); color: var(--tag-text); }
+  .distro-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+  .distro-badge.ubuntu { background: #3a1a0e; color: var(--ubuntu); border: 1px solid #6b2e18; }
+  .distro-badge.rhel { background: #2a0808; color: var(--rhel); border: 1px solid #6b1010; }
+  .card-num { font-size: 12px; color: var(--muted); margin-left: auto; }
+  .card-desc { font-size: 17px; line-height: 1.6; color: var(--text); margin-bottom: 28px; }
+  .target { font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace; font-size: 16px; letter-spacing: 0.03em; margin-bottom: 20px; min-height: 32px; line-height: 1.9; display: flex; flex-wrap: wrap; }
+  .target span { color: var(--pending); transition: color .06s; position: relative; white-space: pre; }
+  .target span.correct { color: var(--correct); }
+  .target span.incorrect { color: var(--incorrect); text-decoration: underline; text-decoration-color: var(--incorrect); }
+  .target span.cursor::after { content: ''; position: absolute; bottom: 2px; left: 0; width: 100%; height: 2px; background: var(--cursor); animation: blink .9s step-end infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  .note { font-size: 13px; color: var(--muted); background: #111; border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; margin-bottom: 20px; line-height: 1.5; }
+  .typing-input { width: 100%; background: #111; border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace; font-size: 15px; color: var(--text); outline: none; transition: border-color .15s; caret-color: var(--accent); }
+  .typing-input:focus { border-color: #444; }
+  .typing-input.error { border-color: var(--incorrect); }
+  .typing-input.complete { border-color: var(--correct); }
+  .input-hint { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 18px; }
+  .input-hint.error { color: var(--incorrect); }
+  .input-hint.success { color: var(--correct); }
+  .actions { display: flex; gap: 10px; margin-top: 20px; align-items: center; }
+  .btn { padding: 10px 20px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; }
+  .btn:hover { border-color: #555; background: #222; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #3a8eef; border-color: #3a8eef; }
+  .btn-hide { font-size: 12px; color: var(--muted); }
+  .btn-skip { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .target.hidden span { color: transparent; background: var(--pending); border-radius: 2px; user-select: none; }
+  .target.hidden span.correct { background: var(--correct); color: transparent; }
+  .target.hidden span.incorrect { background: var(--incorrect); color: transparent; text-decoration: none; }
+  .done { text-align: center; padding: 48px 0; }
+  .done h2 { font-size: 24px; font-weight: 500; margin-bottom: 10px; }
+  .done p { color: var(--muted); font-size: 15px; margin-bottom: 28px; }
+  .rank-up { position: fixed; top: 32px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; font-size: 14px; font-weight: 500; padding: 10px 24px; border-radius: 24px; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 999; }
+  .rank-up.show { opacity: 1; }
+  .restart-bar { text-align: center; margin-top: 12px; }
+  .restart-bar .btn { font-size: 12px; color: var(--muted); }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="rank-up" id="rank-up"></div>
+<div class="container">
   <header>
-    <h1>Linux Troubleshooting</h1>
-    <p>Read the scenario. Type the command you'd run.</p>
+    <h1>Linux Troubleshooting Practice</h1>
+    <p>Read the scenario — type the command you'd run</p>
   </header>
-  <div class="top-bar">
-    <div class="distro-toggle">
-      <button class="dt-btn ubuntu active" id="btnUbuntu">Ubuntu</button>
+
+  <div class="distro-toggle">
+    <div class="distro-inner">
+      <button class="dt-btn ubuntu active" id="btn-ubuntu">Ubuntu</button>
       <div class="dt-sep"></div>
-      <button class="dt-btn rhel" id="btnRhel">RHEL / CentOS</button>
+      <button class="dt-btn rhel" id="btn-rhel">RHEL / CentOS</button>
     </div>
   </div>
-  <div class="filter-bar" id="filterBar"></div>
+
+  <div class="filter-bar" id="filter-bar"></div>
   <div class="stats">
-    <div class="stat"><div class="stat-val green" id="s-correct">0</div><div class="stat-label">Correct</div></div>
-    <div class="stat"><div class="stat-val red" id="s-wrong">0</div><div class="stat-label">Wrong</div></div>
-    <div class="stat"><div class="stat-val accent" id="s-remain">0</div><div class="stat-label">Remaining</div></div>
-    <div class="stat"><div class="stat-val rank-val" id="s-rank">Crew Member</div><div class="stat-label">Rank</div></div>
+    <div class="stat"><div class="stat-num" id="s-done">0</div><div class="stat-label">Completed</div></div>
+    <div class="stat"><div class="stat-num" id="s-rem">0</div><div class="stat-label">Remaining</div></div>
+    <div class="stat"><div class="rank-val" id="s-rank">Crew Member</div></div>
   </div>
-  <div class="progress" id="progress"></div>
-  <div class="card" id="quizCard">
-    <div class="card-top">
-      <div class="scenario" id="qCategory"></div>
-      <div class="distro-badge ubuntu" id="distroBadge">Ubuntu</div>
-    </div>
-    <div class="question" id="qText"></div>
-    <div class="cmd-display" id="cmdDisplay"></div>
-    <input type="text" id="cmdInput" placeholder="type command here..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
-    <div class="hint-text" id="hintText"></div>
-    <div class="feedback" id="feedback"></div>
-    <div class="controls">
-      <button class="btn primary" id="btnSkip">Skip →</button>
-      <button class="btn" id="btnHint">Hint</button>
-      <button class="btn" id="btnReveal">Hide answer</button>
+  <div class="progress-bar"><div class="progress-fill" id="prog"></div></div>
+
+  <div id="quiz-area">
+    <div class="card">
+      <div class="card-meta">
+        <span class="card-tag" id="card-tag"></span>
+        <span class="distro-badge ubuntu" id="distro-badge">Ubuntu</span>
+        <span class="card-num" id="card-num"></span>
+      </div>
+      <div class="card-desc" id="card-desc"></div>
+      <div class="target" id="target"></div>
+      <div class="note" id="card-note"></div>
+      <input class="typing-input" id="typing-input" type="text" placeholder="Type the command..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <div class="input-hint" id="input-hint"></div>
+      <div class="actions">
+        <button class="btn btn-primary" id="next-btn" style="display:none" onclick="nextCard()">Next →</button>
+        <button class="btn btn-hide" id="hide-btn" onclick="toggleHide()">Hide answer</button>
+        <button class="btn btn-skip" onclick="skipCard()">Skip →</button>
+      </div>
     </div>
   </div>
-  <div class="done-screen" id="doneScreen">
-    <h2>Deck Complete</h2>
-    <p id="doneMsg"></p>
-    <button class="btn primary" id="btnRestart" style="margin:0 auto;display:block;">Restart</button>
+
+  <div class="restart-bar">
+    <button class="btn" onclick="restartCategory()">↺ Restart this category</button>
+  </div>
+
+  <div class="done" id="done-screen" style="display:none">
+    <h2>✓ Done!</h2>
+    <p id="done-msg"></p>
+    <button class="btn btn-primary" onclick="resetDeck()">Restart all</button>
   </div>
 </div>
 <script>
-const ALL_CARDS = [
-  // SSH (12)
+const ranks = [
+  { min:0,   title:"Crew Member" },
+  { min:15,  title:"Ensign" },
+  { min:35,  title:"Lieutenant" },
+  { min:60,  title:"Lt. Commander" },
+  { min:90,  title:"Commander" },
+  { min:125, title:"Captain" },
+  { min:155, title:"Admiral" },
+];
+function getRank(n) { return [...ranks].reverse().find(r => n >= r.min).title; }
+
+const allCards = [
+  // SSH
   {cat:"SSH",q:"A user can't SSH in. View the SSH config file to check which users or groups are allowed.",ubuntu:"cat /etc/ssh/sshd_config",rhel:"cat /etc/ssh/sshd_config",note:"Look for AllowUsers or AllowGroups directives. Same path on both distros."},
   {cat:"SSH",q:"You've edited the SSH config and need to restart the SSH service for changes to take effect.",ubuntu:"sudo systemctl restart ssh",rhel:"sudo systemctl restart sshd",note:"Ubuntu names the service 'ssh', RHEL names it 'sshd'."},
   {cat:"SSH",q:"A user is getting 'Permission denied' errors. Watch the authentication log in real time as they attempt to connect.",ubuntu:"sudo tail -f /var/log/auth.log",rhel:"sudo tail -f /var/log/secure",note:"Ubuntu logs auth events to auth.log; RHEL uses /var/log/secure."},
@@ -137,8 +156,7 @@ const ALL_CARDS = [
   {cat:"SSH",q:"See which users are currently logged into the server via SSH or otherwise.",ubuntu:"who",rhel:"who",note:"Shows username, terminal, login time, and source IP. Use w for more detail including what they're running."},
   {cat:"SSH",q:"Check if SSH port 22 is currently listening on this server.",ubuntu:"sudo ss -tlnp | grep 22",rhel:"sudo ss -tlnp | grep 22",note:"If nothing returns, sshd isn't listening — service may be down or configured on a different port."},
   {cat:"SSH",q:"View the contents of a user's authorized_keys file to verify their public key is present.",ubuntu:"cat /home/devuser/.ssh/authorized_keys",rhel:"cat /home/devuser/.ssh/authorized_keys",note:"Each line is one public key. If the file is empty or missing the key, SSH key auth will fail."},
-
-  // Disk (14)
+  // Disk
   {cat:"Disk",q:"A cron job is failing because the disk is full. Get a human-readable overview of disk usage across all mounted filesystems.",ubuntu:"df -h",rhel:"df -h",note:"Look for filesystems at or near 100% Use. Same command on both distros."},
   {cat:"Disk",q:"You know /var is full but need to find which subdirectory is consuming the most space.",ubuntu:"sudo du -sh /var/*",rhel:"sudo du -sh /var/*",note:"-s summarizes each item, -h is human-readable. Pipe to | sort -h to sort by size."},
   {cat:"Disk",q:"A partition shows 100% disk usage but df shows free space. Check for inode exhaustion.",ubuntu:"df -i",rhel:"df -i",note:"Running out of inodes means you can't create new files even with free blocks."},
@@ -153,8 +171,7 @@ const ALL_CARDS = [
   {cat:"Disk",q:"Find all files in /tmp that haven't been accessed in more than 7 days.",ubuntu:"sudo find /tmp -atime +7 -type f",rhel:"sudo find /tmp -atime +7 -type f",note:"-atime checks access time. Safe to clean up old temp files this way on most systems."},
   {cat:"Disk",q:"Check how full the /boot partition is — important before applying kernel updates.",ubuntu:"df -h /boot",rhel:"df -h /boot",note:"A full /boot partition will cause kernel updates to fail. Old kernels can be removed to free space."},
   {cat:"Disk",q:"Display disk read/write throughput statistics for all devices updated every 2 seconds.",ubuntu:"iostat -x 2",rhel:"iostat -x 2",note:"Requires sysstat. The %util column shows how busy each disk is. Near 100% means saturation."},
-
-  // Networking (16)
+  // Networking
   {cat:"Networking",q:"See which ports are currently listening on this server and what processes own them.",ubuntu:"sudo ss -tulnp",rhel:"sudo ss -tulnp",note:"-t=TCP -u=UDP -l=listening -n=numeric -p=show process. Replaces the older netstat."},
   {cat:"Networking",q:"Show all network interfaces and their currently assigned IP addresses.",ubuntu:"ip addr show",rhel:"ip addr show",note:"Shorthand: ip a. Replaces the older ifconfig command on modern Linux."},
   {cat:"Networking",q:"View the current routing table to check the default gateway.",ubuntu:"ip route show",rhel:"ip route show",note:"Look for the default route line. Shorthand: ip r."},
@@ -166,29 +183,25 @@ const ALL_CARDS = [
   {cat:"Networking",q:"Bring a network interface named eth0 back up after it was taken down.",ubuntu:"sudo ip link set eth0 up",rhel:"sudo ip link set eth0 up",note:"If the interface was down due to a config change, you may also need to re-request a DHCP lease."},
   {cat:"Networking",q:"Show the current firewall rules to see what traffic is being allowed or blocked.",ubuntu:"sudo iptables -L -n -v",rhel:"sudo firewall-cmd --list-all",note:"Ubuntu typically uses iptables directly; RHEL uses firewalld with the firewall-cmd interface."},
   {cat:"Networking",q:"Permanently allow port 443 through the firewall.",ubuntu:"sudo ufw allow 443",rhel:"sudo firewall-cmd --permanent --add-port=443/tcp",note:"On RHEL you must also run firewall-cmd --reload after adding permanent rules."},
-  {cat:"Networking",q:"Reload the firewall after making permanent rule changes on a RHEL system.",ubuntu:"sudo ufw reload",rhel:"sudo firewall-cmd --reload",note:"Without reloading, permanent rules are staged but not active in the running config."},
+  {cat:"Networking",q:"Reload the firewall after making permanent rule changes.",ubuntu:"sudo ufw reload",rhel:"sudo firewall-cmd --reload",note:"Without reloading, permanent rules are staged but not active in the running config."},
   {cat:"Networking",q:"Check the network interface statistics including errors and dropped packets for eth0.",ubuntu:"ip -s link show eth0",rhel:"ip -s link show eth0",note:"Look for non-zero RX/TX errors or drops — these indicate hardware or cable issues."},
   {cat:"Networking",q:"Test DNS resolution of a hostname by querying the configured nameserver.",ubuntu:"dig google.com",rhel:"dig google.com",note:"Shows the full DNS response including TTL and which server answered. nslookup also works."},
   {cat:"Networking",q:"Display all active network connections and their states.",ubuntu:"sudo ss -anp",rhel:"sudo ss -anp",note:"Shows ESTABLISHED, TIME_WAIT, LISTEN etc. Useful for spotting unexpected outbound connections."},
   {cat:"Networking",q:"Check if a specific service port is open and listening using netstat.",ubuntu:"sudo netstat -tlnp | grep 8080",rhel:"sudo netstat -tlnp | grep 8080",note:"netstat is older but still widely available. ss is the modern replacement on most distros."},
-
-  // Processes (14)
+  // Processes
   {cat:"Processes",q:"The server is slow. Get a real-time view of CPU and memory usage by process.",ubuntu:"top",rhel:"top",note:"Press M to sort by memory, P by CPU. htop is friendlier if installed."},
   {cat:"Processes",q:"Find the PID of a process named nginx.",ubuntu:"pgrep nginx",rhel:"pgrep nginx",note:"Returns just the PID. Use ps aux | grep nginx for the full command path and more detail."},
   {cat:"Processes",q:"A process with PID 4821 is consuming too much CPU and needs to be killed immediately.",ubuntu:"sudo kill -9 4821",rhel:"sudo kill -9 4821",note:"-9 sends SIGKILL which cannot be ignored. Try kill 4821 first to allow graceful shutdown."},
   {cat:"Processes",q:"See a full process tree with PIDs to understand which parent spawned a misbehaving child.",ubuntu:"pstree -p",rhel:"pstree -p",note:"-p shows PIDs next to each process. Useful for tracking down zombie or orphan processes."},
   {cat:"Processes",q:"Find all processes matching the name 'backup.sh'.",ubuntu:"ps aux | grep backup.sh",rhel:"ps aux | grep backup.sh",note:"The grep itself will appear in results — filter it with | grep -v grep."},
   {cat:"Processes",q:"Show a sorted real-time view of processes with memory and CPU usage using a more user-friendly tool.",ubuntu:"htop",rhel:"htop",note:"htop must be installed separately. Use F6 to sort, F9 to kill. Much easier to use than top."},
-  {cat:"Processes",q:"List all processes running as the user www-data.",ubuntu:"ps aux | grep www-data",rhel:"ps aux | grep apache",note:"Ubuntu runs Apache as www-data; RHEL runs it as apache. Adjust username accordingly."},
   {cat:"Processes",q:"Check how long a process with PID 1234 has been running.",ubuntu:"ps -p 1234 -o etime",rhel:"ps -p 1234 -o etime",note:"etime shows elapsed time since the process started. Use lstart to show the actual start time."},
   {cat:"Processes",q:"Send a graceful termination signal to a process with PID 5678 to allow it to clean up.",ubuntu:"sudo kill -15 5678",rhel:"sudo kill -15 5678",note:"-15 sends SIGTERM which the process can catch and handle. Use -9 only if SIGTERM doesn't work."},
   {cat:"Processes",q:"Find which process is using port 3000.",ubuntu:"sudo lsof -i :3000",rhel:"sudo lsof -i :3000",note:"lsof lists open files including network sockets. The PID column tells you what to kill."},
   {cat:"Processes",q:"List all open files being used by a process with PID 2222.",ubuntu:"sudo lsof -p 2222",rhel:"sudo lsof -p 2222",note:"Useful for finding which files or sockets a process has open — good for leak investigation."},
-  {cat:"Processes",q:"Show the niceness value and priority of all running processes.",ubuntu:"ps aux -o pid,ni,pri,comm",rhel:"ps aux -o pid,ni,pri,comm",note:"Niceness ranges from -20 (highest priority) to 19 (lowest). Use renice to change it."},
   {cat:"Processes",q:"Run a command with lower priority so it doesn't impact other processes.",ubuntu:"nice -n 19 bash myscript.sh",rhel:"nice -n 19 bash myscript.sh",note:"19 is the lowest priority. Useful for long-running background jobs like backups or indexing."},
   {cat:"Processes",q:"Check the environment variables of a running process with PID 3333.",ubuntu:"sudo cat /proc/3333/environ | tr '\\0' '\\n'",rhel:"sudo cat /proc/3333/environ | tr '\\0' '\\n'",note:"Environment variables in /proc are null-separated. tr converts them to newlines for readability."},
-
-  // Permissions (12)
+  // Permissions
   {cat:"Permissions",q:"A user can't read a file at /opt/app/config.yml. Check the file's current permissions and owner.",ubuntu:"ls -l /opt/app/config.yml",rhel:"ls -l /opt/app/config.yml",note:"Output: permissions, links, owner, group, size, date, name. rwxr-xr-x means owner full, others read/exec."},
   {cat:"Permissions",q:"Give the owner execute permission on a script at /opt/scripts/deploy.sh.",ubuntu:"sudo chmod u+x /opt/scripts/deploy.sh",rhel:"sudo chmod u+x /opt/scripts/deploy.sh",note:"u=user/owner, g=group, o=others, a=all. + adds, - removes, = sets exactly."},
   {cat:"Permissions",q:"A web app is failing because /var/www/html is owned by root. Change its owner to the web user.",ubuntu:"sudo chown www-data /var/www/html",rhel:"sudo chown apache /var/www/html",note:"Ubuntu's web user is www-data; RHEL uses apache. Add -R to apply recursively."},
@@ -201,8 +214,7 @@ const ALL_CARDS = [
   {cat:"Permissions",q:"Check the default umask value for the current session.",ubuntu:"umask",rhel:"umask",note:"umask subtracts from 666 for files and 777 for dirs. A umask of 022 gives 644 files and 755 dirs."},
   {cat:"Permissions",q:"Check the SELinux context of a file at /var/www/html/index.html.",ubuntu:"ls -Z /var/www/html/index.html",rhel:"ls -Z /var/www/html/index.html",note:"SELinux contexts are relevant mainly on RHEL. If context is wrong, the web server may be denied access."},
   {cat:"Permissions",q:"Check the current SELinux enforcement mode.",ubuntu:"getenforce",rhel:"getenforce",note:"Returns Enforcing, Permissive, or Disabled. On Ubuntu SELinux is rarely used — AppArmor is the default MAC system."},
-
-  // Services (12)
+  // Services
   {cat:"Services",q:"A web app is down. Check if the nginx service is running and see its recent status.",ubuntu:"sudo systemctl status nginx",rhel:"sudo systemctl status nginx",note:"Shows active/inactive state, last log lines, and PID. First command when a service is down."},
   {cat:"Services",q:"Restart nginx to apply config changes.",ubuntu:"sudo systemctl restart nginx",rhel:"sudo systemctl restart nginx",note:"Use reload if the service supports it to apply config without dropping connections."},
   {cat:"Services",q:"Enable nginx to start automatically on boot.",ubuntu:"sudo systemctl enable nginx",rhel:"sudo systemctl enable nginx",note:"Creates a symlink in /etc/systemd/system/. Add --now to enable and start in one command."},
@@ -215,8 +227,7 @@ const ALL_CARDS = [
   {cat:"Services",q:"View the full unit file for the nginx service to understand how it's configured.",ubuntu:"sudo systemctl cat nginx",rhel:"sudo systemctl cat nginx",note:"Prints the actual .service file content. Useful for understanding ExecStart, dependencies, and restart policy."},
   {cat:"Services",q:"List all active services currently running on the system.",ubuntu:"sudo systemctl list-units --type=service --state=active",rhel:"sudo systemctl list-units --type=service --state=active",note:"Gives a full picture of what's running. Pipe to grep to filter for a specific service."},
   {cat:"Services",q:"Reload nginx config without dropping active connections.",ubuntu:"sudo systemctl reload nginx",rhel:"sudo systemctl reload nginx",note:"Not all services support reload. Check the unit file for ExecReload to confirm it's supported."},
-
-  // Users (12)
+  // Users
   {cat:"Users",q:"Create a new user named devuser with a home directory.",ubuntu:"sudo useradd -m devuser",rhel:"sudo useradd -m devuser",note:"-m creates /home/devuser. Without it no home directory is created."},
   {cat:"Users",q:"Set or reset the password for a user named devuser.",ubuntu:"sudo passwd devuser",rhel:"sudo passwd devuser",note:"Running passwd without a username changes your own password."},
   {cat:"Users",q:"Add devuser to the sudo/wheel group for admin access.",ubuntu:"sudo usermod -aG sudo devuser",rhel:"sudo usermod -aG wheel devuser",note:"Ubuntu uses the 'sudo' group; RHEL uses 'wheel'. -a appends rather than replacing groups."},
@@ -229,8 +240,7 @@ const ALL_CARDS = [
   {cat:"Users",q:"View the /etc/passwd file to see all user accounts and their home directories.",ubuntu:"cat /etc/passwd",rhel:"cat /etc/passwd",note:"Format: username:x:UID:GID:comment:home:shell. The x means password is in /etc/shadow."},
   {cat:"Users",q:"Check the contents of /etc/sudoers to see who has sudo privileges.",ubuntu:"sudo cat /etc/sudoers",rhel:"sudo cat /etc/sudoers",note:"Use visudo to edit safely — it validates syntax before saving. Mistakes can lock you out."},
   {cat:"Users",q:"Show all currently logged in users and what they are running.",ubuntu:"w",rhel:"w",note:"Shows uptime, load, and per-user info including login time, idle time, and current process."},
-
-  // Groups (12)
+  // Groups
   {cat:"Groups",q:"Check what groups a user named devuser belongs to.",ubuntu:"groups devuser",rhel:"groups devuser",note:"Lists all groups the user is a member of. Use id devuser for more detail including UID and GID."},
   {cat:"Groups",q:"List all members of a group named developers.",ubuntu:"getent group developers",rhel:"getent group developers",note:"getent queries /etc/group and also LDAP/AD sources if the system is domain-joined."},
   {cat:"Groups",q:"View the raw group file to see all groups and their members.",ubuntu:"cat /etc/group",rhel:"cat /etc/group",note:"Format: groupname:password:GID:members. The password field is usually x meaning it's in /etc/gshadow."},
@@ -240,16 +250,13 @@ const ALL_CARDS = [
   {cat:"Groups",q:"Remove a user named devuser from the developers group.",ubuntu:"sudo gpasswd -d devuser developers",rhel:"sudo gpasswd -d devuser developers",note:"gpasswd manages group membership. The change takes effect on the user's next login."},
   {cat:"Groups",q:"Delete a group named developers from the system.",ubuntu:"sudo groupdel developers",rhel:"sudo groupdel developers",note:"You cannot delete a group that is the primary group of any existing user."},
   {cat:"Groups",q:"Show the numeric UID, primary GID, and all group memberships for a user named devuser.",ubuntu:"id devuser",rhel:"id devuser",note:"More detailed than groups — shows GID numbers alongside names, useful for permission troubleshooting."},
-  {cat:"Groups",q:"Check which group owns a file and what the group permissions are.",ubuntu:"stat /opt/app/config.yml",rhel:"stat /opt/app/config.yml",note:"stat shows owner, group, permissions in octal and symbolic, and timestamps. More detail than ls -l."},
   {cat:"Groups",q:"Change the primary group of user devuser to the developers group.",ubuntu:"sudo usermod -g developers devuser",rhel:"sudo usermod -g developers devuser",note:"-g sets the primary group. -G (uppercase) sets supplementary groups. Don't confuse the two."},
   {cat:"Groups",q:"Rename the group oldgroup to newgroup.",ubuntu:"sudo groupmod -n newgroup oldgroup",rhel:"sudo groupmod -n newgroup oldgroup",note:"groupmod modifies group properties. The GID stays the same — only the name changes."},
-
-  // Logs (14)
+  // Logs
   {cat:"Logs",q:"View the most recent 100 lines of the main system log.",ubuntu:"sudo tail -n 100 /var/log/syslog",rhel:"sudo tail -n 100 /var/log/messages",note:"Ubuntu logs to syslog; RHEL logs general system messages to /var/log/messages."},
   {cat:"Logs",q:"Search the authentication log for all lines containing 'Failed password'.",ubuntu:"sudo grep 'Failed password' /var/log/auth.log",rhel:"sudo grep 'Failed password' /var/log/secure",note:"Pipe to | tail -20 to see only the most recent failures."},
   {cat:"Logs",q:"Watch a log file in real time as new entries are written to it.",ubuntu:"sudo tail -f /var/log/syslog",rhel:"sudo tail -f /var/log/messages",note:"-f follows the file. Use -F to handle log rotation automatically. Ctrl+C to stop."},
   {cat:"Logs",q:"View kernel messages since boot to look for hardware errors.",ubuntu:"sudo dmesg | less",rhel:"sudo dmesg | less",note:"Pipe to grep -i error to filter. dmesg reads the kernel ring buffer."},
-  {cat:"Logs",q:"See all authentication and sudo activity in the system journal.",ubuntu:"sudo journalctl _COMM=sudo",rhel:"sudo journalctl _COMM=sudo",note:"Also check journalctl -u systemd-logind for session events."},
   {cat:"Logs",q:"View all journal entries from the current boot only.",ubuntu:"sudo journalctl -b",rhel:"sudo journalctl -b",note:"-b 0 means current boot. Use -b -1 for the previous boot — useful after a crash."},
   {cat:"Logs",q:"Follow the journal in real time across all services.",ubuntu:"sudo journalctl -f",rhel:"sudo journalctl -f",note:"Like tail -f but for the systemd journal. Shows logs from all services as they come in."},
   {cat:"Logs",q:"Search all logs for entries containing the word 'error' in the last hour.",ubuntu:"sudo journalctl --since '1 hour ago' | grep -i error",rhel:"sudo journalctl --since '1 hour ago' | grep -i error",note:"Combining journalctl time filters with grep is a fast way to triage recent errors."},
@@ -259,20 +266,16 @@ const ALL_CARDS = [
   {cat:"Logs",q:"Check the cron log to see if a scheduled job ran successfully.",ubuntu:"sudo grep CRON /var/log/syslog",rhel:"sudo grep CRON /var/log/cron",note:"Ubuntu logs cron activity in syslog; RHEL has a dedicated /var/log/cron file."},
   {cat:"Logs",q:"Show journal entries for a specific systemd service unit with priority error or higher.",ubuntu:"sudo journalctl -u nginx -p err",rhel:"sudo journalctl -u nginx -p err",note:"-p accepts: emerg, alert, crit, err, warning, notice, info, debug. err and above is a good starting point."},
   {cat:"Logs",q:"Check recent kernel messages for out-of-memory events.",ubuntu:"sudo dmesg | grep -i 'out of memory'",rhel:"sudo dmesg | grep -i 'out of memory'",note:"OOM events appear in dmesg as 'Out of memory: Kill process'. Also check journalctl -k."},
-
-  // Memory (10)
+  // Memory
   {cat:"Memory",q:"Get a quick snapshot of total, used, and free memory.",ubuntu:"free -h",rhel:"free -h",note:"-h = human-readable. The 'available' column is more useful than 'free' for what apps can use."},
-  {cat:"Memory",q:"Check the memory map breakdown of a process with PID 3322.",ubuntu:"sudo cat /proc/3322/smaps",rhel:"sudo cat /proc/3322/smaps",note:"smaps gives a detailed breakdown of memory segments. /proc/PID/status gives a shorter summary."},
   {cat:"Memory",q:"Find which processes the OOM killer has recently killed.",ubuntu:"sudo journalctl -k | grep -i 'oom'",rhel:"sudo journalctl -k | grep -i 'oom'",note:"-k filters to kernel messages only. OOM kills also appear in dmesg output."},
   {cat:"Memory",q:"Show virtual memory statistics including swap usage and I/O activity.",ubuntu:"vmstat 1 5",rhel:"vmstat 1 5",note:"'1 5' means sample every 1 second for 5 iterations. si/so columns show swap in/out — non-zero means memory pressure."},
   {cat:"Memory",q:"Check how much swap space is configured and how much is in use.",ubuntu:"swapon --show",rhel:"swapon --show",note:"Shows swap device or file, size, and amount used. If swap is heavily used, the system is under memory pressure."},
   {cat:"Memory",q:"Show the top 10 processes consuming the most memory.",ubuntu:"ps aux --sort=-%mem | head -10",rhel:"ps aux --sort=-%mem | head -10",note:"--sort=-%mem sorts by memory descending. head -10 limits to the top 10 results."},
   {cat:"Memory",q:"Check how much memory a specific process with PID 4444 is using.",ubuntu:"sudo cat /proc/4444/status | grep VmRSS",rhel:"sudo cat /proc/4444/status | grep VmRSS",note:"VmRSS is the resident set size — the portion of memory actually in RAM. VmSize includes swapped memory too."},
-  {cat:"Memory",q:"Clear the page cache to free up memory being used for caching.",ubuntu:"sudo sync && sudo echo 3 > /proc/sys/vm/drop_caches",rhel:"sudo sync && sudo echo 3 > /proc/sys/vm/drop_caches",note:"sync flushes dirty pages first. echo 3 drops page cache, dentries, and inodes. Only do this for testing."},
   {cat:"Memory",q:"Check the current swappiness value which controls how aggressively the kernel uses swap.",ubuntu:"cat /proc/sys/vm/swappiness",rhel:"cat /proc/sys/vm/swappiness",note:"Default is usually 60. Lower values keep data in RAM longer. Set to 10 on database servers."},
   {cat:"Memory",q:"Check the total memory installed on the server from the DMI hardware information.",ubuntu:"sudo dmidecode -t memory | grep Size",rhel:"sudo dmidecode -t memory | grep Size",note:"dmidecode reads hardware info from the BIOS/UEFI. Useful for confirming physical RAM slots and sizes."},
-
-  // Packages (12)
+  // Packages
   {cat:"Packages",q:"A required package named curl is missing. Install it.",ubuntu:"sudo apt install curl",rhel:"sudo dnf install curl",note:"apt is Ubuntu's package manager; RHEL 8+ uses dnf. Older RHEL uses yum."},
   {cat:"Packages",q:"Update the local package index before installing anything.",ubuntu:"sudo apt update",rhel:"sudo dnf check-update",note:"On Ubuntu, always run apt update before apt install. dnf checks for updates automatically."},
   {cat:"Packages",q:"Apply all available system updates.",ubuntu:"sudo apt upgrade",rhel:"sudo dnf upgrade",note:"On RHEL, dnf upgrade also handles dependency changes."},
@@ -285,8 +288,7 @@ const ALL_CARDS = [
   {cat:"Packages",q:"Download a package without installing it.",ubuntu:"sudo apt download nginx",rhel:"sudo dnf download nginx",note:"Saves the .deb or .rpm to the current directory. Useful for offline installs or inspection."},
   {cat:"Packages",q:"Fix broken package dependencies on the system.",ubuntu:"sudo apt --fix-broken install",rhel:"sudo dnf check && sudo dnf distro-sync",note:"Ubuntu's --fix-broken resolves missing deps. RHEL's distro-sync realigns packages to repo versions."},
   {cat:"Packages",q:"Clean up downloaded package cache to free disk space.",ubuntu:"sudo apt clean",rhel:"sudo dnf clean all",note:"Removes cached package files from /var/cache/apt or /var/cache/dnf. Safe to run any time."},
-
-  // Cron & Scheduling (10)
+  // Cron
   {cat:"Cron",q:"Edit the crontab for the current user.",ubuntu:"crontab -e",rhel:"crontab -e",note:"Opens the user's crontab in the default editor. Format: minute hour day month weekday command."},
   {cat:"Cron",q:"List all cron jobs for the current user.",ubuntu:"crontab -l",rhel:"crontab -l",note:"Prints the current user's crontab. Use -u username to list another user's crontab as root."},
   {cat:"Cron",q:"List all cron jobs for a user named devuser.",ubuntu:"sudo crontab -u devuser -l",rhel:"sudo crontab -u devuser -l",note:"Requires root or sudo. Useful for auditing what scheduled jobs a user has set up."},
@@ -297,15 +299,13 @@ const ALL_CARDS = [
   {cat:"Cron",q:"Remove all cron jobs for the current user.",ubuntu:"crontab -r",rhel:"crontab -r",note:"Be careful — this deletes the entire crontab with no confirmation. Use crontab -l first to verify."},
   {cat:"Cron",q:"View all cron directories to get a full picture of scheduled tasks on the system.",ubuntu:"ls /etc/cron*",rhel:"ls /etc/cron*",note:"Shows cron.d, cron.daily, cron.hourly, cron.monthly, cron.weekly, and /etc/crontab all at once."},
   {cat:"Cron",q:"Check if anacron is installed and view its job schedule.",ubuntu:"cat /etc/anacrontab",rhel:"cat /etc/anacrontab",note:"anacron handles jobs that may be missed if the system was off. It runs jobs based on days since last run."},
-
-  // System Info (12)
+  // System Info
   {cat:"System Info",q:"Check the current Linux kernel version.",ubuntu:"uname -r",rhel:"uname -r",note:"Shows just the kernel release string. Use uname -a for all system info including architecture."},
   {cat:"System Info",q:"Check the OS name, version, and distribution details.",ubuntu:"cat /etc/os-release",rhel:"cat /etc/os-release",note:"Standard file on all modern distros. Shows NAME, VERSION_ID, PRETTY_NAME, and more."},
   {cat:"System Info",q:"Show how long the server has been running and the current load average.",ubuntu:"uptime",rhel:"uptime",note:"Load averages are shown for 1, 5, and 15 minutes. On a 4-core server, a load of 4.0 means fully utilized."},
   {cat:"System Info",q:"Check the CPU architecture and core count.",ubuntu:"lscpu",rhel:"lscpu",note:"Shows CPU model, cores, threads, sockets, and architecture. Useful before sizing or tuning work."},
   {cat:"System Info",q:"List all PCI devices including network cards and storage controllers.",ubuntu:"lspci",rhel:"lspci",note:"Useful for identifying hardware. Add -v for verbose output. Requires pciutils package."},
   {cat:"System Info",q:"Show all USB devices currently connected to the system.",ubuntu:"lsusb",rhel:"lsusb",note:"Useful for identifying USB hardware including network adapters. Requires usbutils package."},
-  {cat:"System Info",q:"Check the system's hardware clock time.",ubuntu:"sudo hwclock",rhel:"sudo hwclock",note:"The hardware clock runs independently of the OS. Use --systohc to sync the hardware clock from system time."},
   {cat:"System Info",q:"Show the current date and time in UTC.",ubuntu:"date -u",rhel:"date -u",note:"-u forces UTC output regardless of the system timezone. Useful for comparing with logs in UTC."},
   {cat:"System Info",q:"Check the system timezone currently configured.",ubuntu:"timedatectl",rhel:"timedatectl",note:"Also shows NTP sync status and the hardware clock. Use timedatectl set-timezone to change it."},
   {cat:"System Info",q:"View detailed information about the system's RAM modules from BIOS data.",ubuntu:"sudo dmidecode -t memory",rhel:"sudo dmidecode -t memory",note:"Shows physical slot info, speed, manufacturer, and capacity. Requires dmidecode package."},
@@ -313,153 +313,233 @@ const ALL_CARDS = [
   {cat:"System Info",q:"Show all loaded kernel modules.",ubuntu:"lsmod",rhel:"lsmod",note:"Lists currently loaded kernel modules. Use modinfo <module> for details on a specific one."},
 ];
 
-const RANKS=[
-  [0,"Crew Member"],[15,"Ensign"],[35,"Lieutenant"],[60,"Lt. Commander"],[90,"Commander"],[125,"Captain"],[155,"Admiral"]
-];
+const cats = ['All', ...new Set(allCards.map(c => c.cat))];
+let distro = 'ubuntu';
+let activeFilter = 'All';
+let deck = [];
+let idx = 0;
+let completedCmds = new Set();
+let cardComplete = false;
+let answerHidden = false;
+let prevRank = getRank(0);
 
-let distro="ubuntu";
-let deck=[],correct=0,wrong=0,current=null,inputLocked=false,hintShown=false,answerHidden=false;
-let activeFilter="All";
+function numCompleted() { return completedCmds.size; }
+function getFiltered() { return activeFilter === 'All' ? [...allCards] : allCards.filter(c => c.cat === activeFilter); }
+function currentCmd() { return deck[idx] ? deck[idx][distro] : ''; }
 
-function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function getCategories(){return[...new Set(ALL_CARDS.map(c=>c.cat))];}
-function currentCmd(){return current?current[distro]:'';}
-
-function setDistro(d){
-  distro=d;
-  document.getElementById('btnUbuntu').classList.toggle('active',d==='ubuntu');
-  document.getElementById('btnRhel').classList.toggle('active',d==='rhel');
-  const badge=document.getElementById('distroBadge');
-  badge.textContent=d==='ubuntu'?'Ubuntu':'RHEL / CentOS';
-  badge.className='distro-badge '+d;
-  if(current)renderCmd(document.getElementById('cmdInput').value);
+function showRankUp(title) {
+  const el = document.getElementById('rank-up');
+  el.textContent = '🎖 Rank up: ' + title;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
 }
-document.getElementById('btnUbuntu').onclick=()=>setDistro('ubuntu');
-document.getElementById('btnRhel').onclick=()=>setDistro('rhel');
 
-function buildFilterBar(){
-  const bar=document.getElementById('filterBar');bar.innerHTML='';
-  const cats=["All",...getCategories()];
-  cats.forEach(c=>{
-    const b=document.createElement('button');
-    b.className='f-btn'+(c===activeFilter?' active':'');
-    b.textContent=c;
-    b.onclick=()=>{activeFilter=c;buildFilterBar();resetDeck();};
+function saveProgress() {
+  try {
+    localStorage.setItem('linux_completedCmds', JSON.stringify([...completedCmds]));
+    localStorage.setItem('linux_filter', activeFilter);
+    localStorage.setItem('linux_distro', distro);
+  } catch(e) {}
+}
+
+function loadProgress() {
+  try {
+    const savedFilter = localStorage.getItem('linux_filter');
+    const savedCompleted = localStorage.getItem('linux_completedCmds');
+    const savedDistro = localStorage.getItem('linux_distro');
+    if (!savedCompleted) return false;
+    activeFilter = savedFilter || 'All';
+    distro = savedDistro || 'ubuntu';
+    completedCmds = new Set(JSON.parse(savedCompleted));
+    deck = getFiltered();
+    idx = deck.findIndex(c => !completedCmds.has(c.ubuntu) && !completedCmds.has(c.rhel));
+    if (idx === -1) idx = 0;
+    prevRank = getRank(numCompleted());
+    return true;
+  } catch(e) { return false; }
+}
+
+function setDistro(d) {
+  distro = d;
+  document.getElementById('btn-ubuntu').classList.toggle('active', d === 'ubuntu');
+  document.getElementById('btn-rhel').classList.toggle('active', d === 'rhel');
+  const badge = document.getElementById('distro-badge');
+  badge.textContent = d === 'ubuntu' ? 'Ubuntu' : 'RHEL / CentOS';
+  badge.className = 'distro-badge ' + d;
+  if (deck[idx]) renderTarget(document.getElementById('typing-input').value);
+  saveProgress();
+}
+
+document.getElementById('btn-ubuntu').onclick = () => setDistro('ubuntu');
+document.getElementById('btn-rhel').onclick = () => setDistro('rhel');
+
+function buildFilters() {
+  const bar = document.getElementById('filter-bar');
+  bar.innerHTML = '';
+  cats.forEach(cat => {
+    const b = document.createElement('button');
+    b.className = 'filter-btn' + (cat === activeFilter ? ' active' : '');
+    b.textContent = cat;
+    b.onclick = () => {
+      activeFilter = cat;
+      deck = getFiltered();
+      idx = deck.findIndex(c => !isCompleted(c));
+      if (idx === -1) idx = 0;
+      buildFilters();
+      renderCard();
+      updateStats();
+    };
     bar.appendChild(b);
   });
 }
 
-function resetDeck(){
-  const pool=activeFilter==="All"?ALL_CARDS:ALL_CARDS.filter(c=>c.cat===activeFilter);
-  deck=shuffle([...pool]);correct=0;wrong=0;
-  document.getElementById('s-correct').textContent=0;
-  document.getElementById('s-wrong').textContent=0;
-  document.getElementById('doneScreen').classList.remove('show');
-  document.getElementById('quizCard').style.display='';
-  buildProgress();updateRemaining();nextCard();
+function isCompleted(card) {
+  return completedCmds.has(card.ubuntu) || completedCmds.has(card.rhel);
 }
 
-function buildProgress(){
-  const el=document.getElementById('progress');
-  const pool=activeFilter==="All"?ALL_CARDS:ALL_CARDS.filter(c=>c.cat===activeFilter);
-  el.innerHTML='';
-  pool.forEach((_,i)=>{const p=document.createElement('div');p.className='pip';p.id='pip-'+i;el.appendChild(p);});
+function updateStats() {
+  const doneInFilter = deck.filter(c => isCompleted(c)).length;
+  const remInFilter = deck.length - doneInFilter;
+  document.getElementById('s-done').textContent = doneInFilter;
+  document.getElementById('s-rem').textContent = remInFilter;
+  document.getElementById('s-rank').textContent = getRank(numCompleted());
+  document.getElementById('prog').style.width = (numCompleted() / allCards.length * 100) + '%';
 }
 
-function markPip(idx,cls){const p=document.getElementById('pip-'+idx);if(p)p.classList.add(cls);}
-function updateRemaining(){document.getElementById('s-remain').textContent=deck.length;}
-function getRank(n){let r=RANKS[0][1];for(const[t,name]of RANKS){if(n>=t)r=name;}return r;}
-
-function nextCard(){
-  answerHidden=false;
-  document.getElementById('cmdDisplay').classList.remove('hidden-answer');
-  document.getElementById('btnReveal').textContent='Hide answer';
-  hideFeedback();hideHint();hintShown=false;inputLocked=false;
-  document.getElementById('cmdInput').value='';
-  document.getElementById('cmdInput').className='';
-  if(deck.length===0){showDone();return;}
-  current=deck.shift();
-  document.getElementById('qCategory').textContent=current.cat;
-  document.getElementById('qText').textContent=current.q;
-  renderCmd('');
-  document.getElementById('cmdInput').focus();
-  updateRemaining();
-}
-
-function renderCmd(typed){
-  const display=document.getElementById('cmdDisplay');
-  const cmd=currentCmd();
-  display.innerHTML='';
-  for(let i=0;i<cmd.length;i++){
-    const span=document.createElement('span');span.className='ch';
-    const ch=cmd[i]===' '?'\u00a0':cmd[i];
-    if(i<typed.length){span.classList.add(typed[i]===cmd[i]?'correct':'incorrect');}
-    else if(i===typed.length){span.classList.add('pending','cursor');}
-    else{span.classList.add('pending');}
-    span.textContent=ch;display.appendChild(span);
-  }
-}
-
-document.getElementById('cmdInput').addEventListener('input',function(){
-  if(inputLocked)return;
-  const val=this.value;const cmd=currentCmd();
-  renderCmd(val);
-  if(val===cmd){
-    inputLocked=true;this.classList.add('correct');
-    correct++;
-    document.getElementById('s-correct').textContent=correct;
-    document.getElementById('s-rank').textContent=getRank(correct);
-    const idx=ALL_CARDS.indexOf(current);markPip(idx,'correct');
-    showFeedback(true,current.note);
-    setTimeout(()=>nextCard(),2200);
-  }
-});
-
-document.getElementById('cmdInput').addEventListener('keydown',function(e){
-  if(inputLocked)return;
-  if(e.key==='Enter'){
-    if(this.value.trim()!==currentCmd()){
-      this.classList.add('incorrect-shake');
-      setTimeout(()=>this.classList.remove('incorrect-shake'),350);
-      wrong++;document.getElementById('s-wrong').textContent=wrong;
+function renderTarget(typed) {
+  const target = currentCmd();
+  const container = document.getElementById('target');
+  container.innerHTML = '';
+  for (let i = 0; i < target.length; i++) {
+    const span = document.createElement('span');
+    span.textContent = target[i];
+    if (i < typed.length) {
+      span.className = typed[i] === target[i] ? 'correct' : 'incorrect';
+    } else if (i === typed.length) {
+      span.className = 'cursor';
     }
+    container.appendChild(span);
+  }
+  container.classList.toggle('hidden', answerHidden);
+}
+
+function renderCard() {
+  while (idx < deck.length && isCompleted(deck[idx])) idx++;
+  if (idx >= deck.length) { showDone(); return; }
+  const card = deck[idx];
+  cardComplete = false;
+  document.getElementById('card-tag').textContent = card.cat;
+  document.getElementById('distro-badge').textContent = distro === 'ubuntu' ? 'Ubuntu' : 'RHEL / CentOS';
+  document.getElementById('distro-badge').className = 'distro-badge ' + distro;
+  document.getElementById('card-num').textContent = (idx + 1) + ' / ' + deck.length;
+  document.getElementById('card-desc').textContent = card.q;
+  document.getElementById('card-note').textContent = card.note;
+  document.getElementById('next-btn').style.display = 'none';
+  document.getElementById('input-hint').textContent = '';
+  document.getElementById('input-hint').className = 'input-hint';
+  const input = document.getElementById('typing-input');
+  input.value = '';
+  input.className = 'typing-input';
+  input.disabled = false;
+  input.focus();
+  renderTarget('');
+  updateStats();
+}
+
+function toggleHide() {
+  answerHidden = !answerHidden;
+  document.getElementById('target').classList.toggle('hidden', answerHidden);
+  document.getElementById('hide-btn').textContent = answerHidden ? 'Show answer' : 'Hide answer';
+}
+
+function nextCard() {
+  idx++;
+  while (idx < deck.length && isCompleted(deck[idx])) idx++;
+  renderCard();
+  saveProgress();
+}
+
+function skipCard() {
+  const card = deck.splice(idx, 1)[0];
+  deck.push(card);
+  if (idx >= deck.length) idx = 0;
+  renderCard();
+  saveProgress();
+}
+
+function restartCategory() {
+  deck = getFiltered();
+  deck.forEach(c => { completedCmds.delete(c.ubuntu); completedCmds.delete(c.rhel); });
+  idx = 0;
+  document.getElementById('quiz-area').style.display = 'block';
+  document.getElementById('done-screen').style.display = 'none';
+  saveProgress();
+  renderCard();
+  updateStats();
+}
+
+function showDone() {
+  document.getElementById('quiz-area').style.display = 'none';
+  document.getElementById('done-screen').style.display = 'block';
+  const doneInFilter = deck.filter(c => isCompleted(c)).length;
+  document.getElementById('done-msg').textContent = 'You completed all ' + doneInFilter + ' commands in this category. Rank: ' + getRank(numCompleted());
+}
+
+function resetDeck() {
+  deck = getFiltered();
+  idx = 0;
+  completedCmds = new Set();
+  prevRank = getRank(0);
+  document.getElementById('quiz-area').style.display = 'block';
+  document.getElementById('done-screen').style.display = 'none';
+  saveProgress();
+  renderCard();
+  updateStats();
+}
+
+document.getElementById('typing-input').addEventListener('input', function() {
+  if (cardComplete) return;
+  const target = currentCmd();
+  const typed = this.value;
+  renderTarget(typed);
+  const hasError = [...typed].some((ch, i) => ch !== target[i]);
+  if (typed === target) {
+    cardComplete = true;
+    completedCmds.add(target);
+    this.className = 'typing-input complete';
+    document.getElementById('input-hint').textContent = '✓ Correct! Press Enter or click Next.';
+    document.getElementById('input-hint').className = 'input-hint success';
+    document.getElementById('next-btn').style.display = 'inline-block';
+    const newRank = getRank(numCompleted());
+    if (newRank !== prevRank) { showRankUp(newRank); prevRank = newRank; }
+    updateStats();
+    saveProgress();
+  } else if (hasError) {
+    this.className = 'typing-input error';
+    document.getElementById('input-hint').textContent = 'Fix the red characters to continue';
+    document.getElementById('input-hint').className = 'input-hint error';
+  } else {
+    this.className = 'typing-input';
+    document.getElementById('input-hint').textContent = '';
   }
 });
 
-document.getElementById('btnSkip').onclick=()=>{
-  if(inputLocked)return;deck.push(current);current=null;updateRemaining();nextCard();
-};
+document.getElementById('typing-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && cardComplete) nextCard();
+});
 
-document.getElementById('btnHint').onclick=()=>{
-  if(inputLocked||hintShown)return;hintShown=true;
-  const words=currentCmd().split(' ');
-  const hint=words[0]+(words.length>1?' '+words[1]+'...':'...');
-  const el=document.getElementById('hintText');el.textContent='Hint: '+hint;el.classList.add('show');
-};
-
-document.getElementById('btnReveal').onclick=()=>{
-  answerHidden=!answerHidden;
-  document.getElementById('cmdDisplay').classList.toggle('hidden-answer',answerHidden);
-  document.getElementById('btnReveal').textContent=answerHidden?'Show answer':'Hide answer';
-};
-
-function showFeedback(ok,note){
-  const el=document.getElementById('feedback');
-  el.className='feedback show '+(ok?'correct-fb':'incorrect-fb');
-  el.innerHTML=note;
+buildFilters();
+const restored = loadProgress();
+if (restored) {
+  setDistro(distro);
+  buildFilters();
+  document.getElementById('quiz-area').style.display = 'block';
+  document.getElementById('done-screen').style.display = 'none';
+  renderCard();
+  updateStats();
+} else {
+  resetDeck();
 }
-function hideFeedback(){const el=document.getElementById('feedback');el.className='feedback';el.innerHTML='';}
-function hideHint(){const el=document.getElementById('hintText');el.classList.remove('show');el.textContent='';}
-
-function showDone(){
-  document.getElementById('quizCard').style.display='none';
-  const ds=document.getElementById('doneScreen');ds.classList.add('show');
-  const pct=Math.round(correct/(correct+wrong)*100)||0;
-  document.getElementById('doneMsg').textContent=`You got ${correct} correct and ${wrong} wrong (${pct}%). Rank: ${getRank(correct)}`;
-}
-
-document.getElementById('btnRestart').onclick=resetDeck;
-buildFilterBar();resetDeck();
 </script>
 </body>
 </html>
